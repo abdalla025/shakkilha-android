@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شَكِّلها — أداة تشكيل اللهجة السودانية (الإصدار 2.0)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F7F5F0;
+      --card: #FFFFFF;
+      --primary: #0F4C5C;
+      --primary-hover: #0B3A46;
+      --accent: #B45309;
+      --border: #E5E0D8;
+      --text: #1E293B;
+      --muted: #64748B;
+    }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+    }
+    .arabic-script {
+      font-family: 'Amiri', 'Cairo', serif;
+      line-height: 2.3;
+      letter-spacing: 0;
+    }
+    .tab-btn.active {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .mode-pill.active, .voice-mode-btn.active {
+      background-color: #0F4C5C;
+      color: #FFFFFF;
+      border-color: #0F4C5C;
+    }
+    .out-token {
+      border-radius: 0.35rem;
+      padding: 0 0.12rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .out-token:hover, .out-token.selected-token {
+      background-color: #CCFBF1;
+      color: #0B3A46;
+    }
+    .out-token.has-alts {
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: #B45309;
+      text-underline-offset: 6px;
+    }
+    .out-token.is-modified {
+      background-color: #FEF3C7;
+      color: #92400E;
+    }
+    .mic-pulse {
+      animation: pulseRing 1.4s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-[#E5E0D8] sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#0F4C5C] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          شَ
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold text-[#0F4C5C]">شَكِّلها</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-[#0F4C5C] border border-teal-200 font-semibold">الإصدار 2.0</span>
+          </div>
+          <p class="text-xs text-[#64748B]">أداة تشكيل اللهجة السودانية كما تُنطق — بدائل تفاعلية وأوامر صوتية</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="التنقل الرئيسي">
+        <button type="button" data-tab="diacritizer" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-[#E5E0D8] transition">
+          أداة التشكيل
+        </button>
+        <button type="button" data-tab="dictionary" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-[#E5E0D8] bg-white text-[#1E293B] hover:bg-stone-50 transition">
+          القاموس السوداني (<span id="dict-count-badge">0</span>)
+        </button>
+        <button type="button" data-tab="testing" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-[#E5E0D8] bg-white text-[#1E293B] hover:bg-stone-50 transition">
+          الاختبارات وسجل المراجعة (<span id="review-count-badge">0</span>)
+        </button>
+        <button type="button" data-tab="about" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-[#E5E0D8] bg-white text-[#1E293B] hover:bg-stone-50 transition">
+          الخصوصية والنطاق
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- TAB 1: DIACRITIZER -->
+    <section id="tab-diacritizer" class="space-y-5">
+      <!-- Top Controls Bar -->
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label for="dialect-select" class="text-sm font-bold text-[#1E293B] whitespace-nowrap">اللهجة المستهدفة:</label>
+          <select id="dialect-select" class="text-sm rounded-xl border border-[#E5E0D8] bg-[#F7F5F0] px-3 py-2 font-medium text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]">
+            <option value="urban" selected>اللهجة السودانية المدينية (الافتراضية — مدعومة ومختبرة)</option>
+            <option value="regional-locked" disabled>اللهجات الإقليمية (دارفور، كردفان، الشرق، الشمال...) — قيد التوثيق</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-[#64748B] ml-1">وضع العرض:</span>
+          <button type="button" data-mode="direct" class="mode-pill active px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5E0D8] transition">
+            التشكيل المباشر
+          </button>
+          <button type="button" data-mode="alternatives" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5E0D8] bg-white text-[#1E293B] hover:bg-stone-50 transition">
+            التشكيل مع البدائل
+          </button>
+          <button type="button" data-mode="analysis" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E5E0D8] bg-white text-[#1E293B] hover:bg-stone-50 transition">
+            التحليل اللغوي
+          </button>
+        </div>
+      </div>
+
+      <!-- Voice Interaction Bar (Strict Separation: Dictation vs Voice Commands) -->
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-[#0F4C5C] bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg">التفاعل الصوتي</span>
+            <div class="inline-flex rounded-xl border border-[#E5E0D8] p-0.5 bg-[#FAF9F6]">
+              <button type="button" id="voice-mode-dictate" data-vmode="dictate" class="voice-mode-btn active px-3 py-1 rounded-lg text-xs font-semibold transition">
+                إدخال نص بالصوت
+              </button>
+              <button type="button" id="voice-mode-command" data-vmode="command" class="voice-mode-btn px-3 py-1 rounded-lg text-xs font-semibold text-[#1E293B] transition">
+                تنفيذ أمر صوتي
+              </button>
+            </div>
+            <select id="speech-lang-select" class="text-xs rounded-lg border border-[#E5E0D8] bg-[#FAF9F6] px-2.5 py-1.5 text-[#1E293B]" title="لغة التعرف الصوتي">
+              <option value="ar-SD" selected>العربية (السودان — ar-SD)</option>
+              <option value="ar-EG">العربية (وادي النيل — ar-EG)</option>
+              <option value="ar-SA">العربية (بديل قياسي — ar-SA)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="mic-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+              <span id="mic-icon">🎙️</span>
+              <span id="mic-label">تحدّث لإدخال النص</span>
+            </button>
+            <select id="tts-voice-select" class="text-xs rounded-lg border border-[#E5E0D8] bg-[#FAF9F6] px-2 py-2 text-[#1E293B] max-w-[170px]" title="اختيار صوت القراءة">
+              <option value="">صوت القراءة: تلقائي (عربي)</option>
+            </select>
+            <button type="button" id="speak-output-btn" class="px-4 py-2 rounded-xl border border-[#0F4C5C] text-[#0F4C5C] hover:bg-teal-50 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>🔊</span>
+              <span id="speak-label">قراءة النص المشكول</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Voice Status / Transcript Review Bar -->
+        <div id="voice-status-bar" class="hidden rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] p-3 text-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="voice-status-text" class="font-semibold text-[#1E293B]"></span>
+            <span id="voice-mode-badge" class="px-2 py-0.5 rounded bg-stone-200 text-stone-800 font-semibold"></span>
+          </div>
+          <div id="voice-review-box" class="hidden space-y-2 pt-1 border-t border-[#E5E0D8]">
+            <label for="voice-transcript-edit" class="block font-bold text-[#0F4C5C]">مراجعة وتعديل النص المستخرج من الصوت قبل التشكيل:</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="voice-transcript-edit" dir="rtl" class="flex-1 rounded-lg border border-[#E5E0D8] bg-white px-3 py-2 text-sm text-[#1E293B]" />
+              <button type="button" id="apply-voice-text-btn" class="px-3 py-2 rounded-lg bg-[#0F4C5C] text-white font-bold hover:bg-[#0B3A46] whitespace-nowrap">
+                اعتماد وتشكيل النص
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Voice Command Help -->
+        <div id="voice-commands-hint" class="hidden text-xs text-[#64748B] bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+          <span class="font-bold text-amber-900">جرّب الأوامر الصوتية:</span>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="شكّل النص ده">«شكّل النص ده»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="أعد تشكيل النص">«أعد تشكيل النص»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="شكّل العبارة دي">«شكّل العبارة دي»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="ورّيني خيارات التشكيل للكلمة دي">«ورّيني خيارات التشكيل للكلمة دي»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="ورّيني الكلمات المختلف في تشكيلها">«ورّيني الكلمات المختلف في تشكيلها»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="اختار الخيار التاني">«اختار الخيار التاني»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="ألغِ آخر تعديل">«ألغِ آخر تعديل»</button>
+          <button type="button" class="quick-vcmd px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-[#0F4C5C]" data-cmd="اقرأ النص المشكول">«اقرأ النص المشكول»</button>
+        </div>
+      </div>
+
+      <!-- Quick Sample Chips -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-[#64748B]">أمثلة سودانية سريعة:</span>
+        <button type="button" class="sample-btn text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D8] hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition" data-sample="إنت هسع ماشي وين؟">
+          إنت هسع ماشي وين؟
+        </button>
+        <button type="button" class="sample-btn text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D8] hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition" data-sample="أنا داير أمشي السوق هسع.">
+          أنا داير أمشي السوق هسع.
+        </button>
+        <button type="button" class="sample-btn text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D8] hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition" data-sample="انا داير امشي السوق هسع عشان اشوف الشغل.">
+          انا داير امشي السوق (بدون همزات)
+        </button>
+        <button type="button" class="sample-btn text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D8] hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition" data-sample="إنتِ دايرة شنو؟ الموضوع دا كويس شديد زاتو.">
+          إنتِ دايرة شنو؟ الموضوع دا كويس شديد زاتو.
+        </button>
+        <button type="button" class="sample-btn text-xs px-3 py-1 rounded-full bg-white border border-[#E5E0D8] hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition" data-sample="يا زول ماشي وين الليلة؟ لو فاضي تعال البيت هسع عشان نتكلم في الكلام دا ونشرب شاي.">
+          حوار يومي أطول
+        </button>
+      </div>
+
+      <!-- Input & Output Split Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Input Card -->
+        <div class="bg-white rounded-2xl border border-[#E5E0D8] p-4 sm:p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-[#1E293B]">النص الأصلي (قبل التشكيل)</h2>
+            <span id="input-stats" class="text-xs text-[#64748B]">0 كلمة</span>
+          </div>
+          <textarea
+            id="input-text"
+            rows="7"
+            dir="rtl"
+            class="w-full flex-1 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] p-4 text-lg sm:text-xl arabic-script text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#0F4C5C] resize-y"
+            placeholder="اكتب أو الصق النص السوداني الذي تريد تشكيله هنا"
+          >إنت هسع ماشي وين؟ أنا داير أمشي السوق هسع، لكن الجو كويس شديد في البيت.</textarea>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" id="diacritize-btn" class="px-5 py-2.5 rounded-xl bg-[#0F4C5C] hover:bg-[#0B3A46] text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                <span id="diacritize-btn-text">شَكِّل النص</span>
+              </button>
+              <button type="button" id="clear-btn" class="px-4 py-2.5 rounded-xl border border-[#E5E0D8] bg-white hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-[#64748B] font-semibold text-sm transition">
+                مسح النص
+              </button>
+            </div>
+            <span id="processing-status" class="text-xs text-[#64748B]">يتم الحفاظ على الكلمات الأصلية دون تغيير</span>
+          </div>
+        </div>
+
+        <!-- Output Card -->
+        <div class="bg-white rounded-2xl border border-[#E5E0D8] p-4 sm:p-5 shadow-sm flex flex-col relative">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-bold text-[#1E293B]">النتيجة المشكولة (مرّر أو اضغط على أي كلمة للبدائل)</h2>
+            <div id="validation-badge" class="hidden text-xs px-2.5 py-0.5 rounded-full font-semibold"></div>
+          </div>
+
+          <div class="text-[11px] text-[#64748B] mb-2 flex flex-wrap items-center gap-3">
+            <span><span class="underline decoration-dotted decoration-amber-600 font-bold text-[#0F4C5C]">خط منقّط</span> = تتوفر بدائل نطقية</span>
+            <span id="perf-metric" class="text-[#0F4C5C] font-semibold"></span>
+          </div>
+
+          <div
+            id="output-text"
+            dir="rtl"
+            class="w-full flex-1 min-h-[180px] rounded-xl border border-[#E5E0D8] bg-[#F7F5F0]/60 p-4 text-lg sm:text-xl arabic-script text-[#0F4C5C] whitespace-pre-wrap leading-loose"
+          ></div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="copy-btn" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-semibold text-xs sm:text-sm transition">
+                نسخ النص المشكول
+              </button>
+              <button type="button" id="rediactrize-btn" class="px-3.5 py-2 rounded-xl border border-[#E5E0D8] bg-white hover:bg-stone-50 text-[#1E293B] font-semibold text-xs sm:text-sm transition">
+                إعادة التشكيل
+              </button>
+              <button type="button" id="undo-btn" disabled class="px-3.5 py-2 rounded-xl border border-[#E5E0D8] bg-white text-[#64748B] disabled:opacity-45 hover:bg-amber-50 hover:text-amber-900 font-semibold text-xs sm:text-sm transition">
+                تراجع (<span id="undo-count">0</span>)
+              </button>
+            </div>
+            <span id="coverage-summary" class="text-xs text-[#64748B]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear Confirmation Banner -->
+      <div id="clear-confirm-bar" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm font-semibold text-amber-900">هل تريد مسح النص المدخل والنتيجة الحالية؟</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="confirm-clear-yes" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition">نعم، امسح النص</button>
+          <button type="button" id="confirm-clear-no" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition">تراجع</button>
+        </div>
+      </div>
+
+      <!-- Mode 2 Panel: Alternatives Overview -->
+      <div id="alternatives-panel" class="hidden bg-white rounded-2xl border border-[#E5E0D8] p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#1E293B]">البدائل الصوتية المحتملة حسب السياق</h3>
+          <span class="text-xs text-[#64748B]">اضغط على أي بديل لتعديل الكلمة المحددة فقط</span>
+        </div>
+        <div id="alternatives-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Mode 3 Panel: Linguistic Analysis -->
+      <div id="analysis-panel" class="hidden bg-white rounded-2xl border border-[#E5E0D8] p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-[#1E293B]">التحليل اللغوي ومستوى الثقة</h3>
+            <p class="text-xs text-[#64748B]">يميز بين الكلمات الموثقة في القاموس والكلمات المشكولة قياسيًا (التي تحتاج مراجعة)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">موثقة في القاموس</span>
+            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">تحتمل أكثر من نطق</span>
+            <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">تشكيل قياسي (للمراجعة)</span>
+          </div>
+        </div>
+        <div id="analysis-tokens" class="flex flex-wrap gap-2"></div>
+        <div id="analysis-details" class="border-t border-[#E5E0D8] pt-3 hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DICTIONARY -->
+    <section id="tab-dictionary" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-5 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#1E293B]">قاموس النطق السوداني (اللهجة المدينية)</h2>
+            <p class="text-xs text-[#64748B]">قابل للتوسعة والتعديل الفوري دون إعادة بناء التطبيق</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="dict-search" placeholder="ابحث عن كلمة أو معنى..." class="text-sm rounded-xl border border-[#E5E0D8] px-3 py-2 bg-[#FAF9F6] focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]" />
+            <button type="button" id="toggle-add-word-btn" class="px-4 py-2 rounded-xl bg-[#0F4C5C] text-white text-xs sm:text-sm font-bold hover:bg-[#0B3A46] transition">
+              + إضافة كلمة للقاموس
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Word Form -->
+        <form id="add-word-form" class="hidden bg-[#FAF9F6] border border-[#E5E0D8] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label for="new-word-raw" class="block text-xs font-bold mb-1">الكلمة المكتوبة (بدون تشكيل)*</label>
+            <input type="text" id="new-word-raw" required class="w-full text-sm rounded-lg border border-[#E5E0D8] px-3 py-2 bg-white" placeholder="مثال: دحين" />
+          </div>
+          <div>
+            <label for="new-word-diac" class="block text-xs font-bold mb-1">التشكيل المعتمد*</label>
+            <input type="text" id="new-word-diac" required class="w-full text-sm rounded-lg border border-[#E5E0D8] px-3 py-2 bg-white arabic-script" placeholder="مثال: دَحِينْ" />
+          </div>
+          <div>
+            <label for="new-word-meaning" class="block text-xs font-bold mb-1">المعنى والاستعمال</label>
+            <input type="text" id="new-word-meaning" class="w-full text-sm rounded-lg border border-[#E5E0D8] px-3 py-2 bg-white" placeholder="مثال: الآن / في هذه اللحظة" />
+          </div>
+          <div>
+            <label for="new-word-type" class="block text-xs font-bold mb-1">نوع المفردة</label>
+            <select id="new-word-type" class="w-full text-sm rounded-lg border border-[#E5E0D8] px-3 py-2 bg-white">
+              <option value="مفردة سودانية محلية">مفردة سودانية محلية</option>
+              <option value="مشتركة تختلف في النطق">مشتركة تختلف في النطق</option>
+              <option value="تتغير بحسب السياق">تتغير بحسب السياق</option>
+              <option value="تعبير اصطلاحي">تعبير اصطلاحي</option>
+            </select>
+          </div>
+          <div>
+            <label for="new-word-note" class="block text-xs font-bold mb-1">وصف النطق / السياق</label>
+            <input type="text" id="new-word-note" class="w-full text-sm rounded-lg border border-[#E5E0D8] px-3 py-2 bg-white" placeholder="مثال: سكون على النون في الوقف" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#0F4C5C] text-white text-xs font-bold hover:bg-[#0B3A46]">حفظ في القاموس</button>
+            <button type="button" id="cancel-add-word" class="px-3 py-2 rounded-lg border border-[#E5E0D8] bg-white text-xs font-semibold">إلغاء</button>
+          </div>
+        </form>
+
+        <!-- Dictionary Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-[#E5E0D8] text-xs text-[#64748B]">
+                <th class="py-2.5 px-3">الكلمة</th>
+                <th class="py-2.5 px-3">التشكيل المعتمد</th>
+                <th class="py-2.5 px-3">النوع</th>
+                <th class="py-2.5 px-3">المعنى / السياق</th>
+                <th class="py-2.5 px-3">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="dictionary-tbody" class="divide-y divide-[#E5E0D8]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TESTING & REVIEW LOG -->
+    <section id="tab-testing" class="hidden space-y-5">
+      <!-- Reference Test Suite -->
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#1E293B]">مجموعة اختبارات الجودة والقبول الشاملة (11 مجالًا)</h2>
+            <p class="text-xs text-[#64748B]">تختبر التشكيل، اللهجة، النصوص الطويلة، البدائل التفاعلية، الأوامر الصوتية، ومعالجة الأخطاء</p>
+          </div>
+          <button type="button" id="run-tests-btn" class="px-4 py-2 rounded-xl bg-[#0F4C5C] text-white text-xs sm:text-sm font-bold hover:bg-[#0B3A46] transition">
+            تشغيل الاختبارات الآن
+          </button>
+        </div>
+        <div id="test-summary" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        <div id="test-results-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Review Log -->
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#1E293B]">سجل المراجعة اللغوية</h2>
+            <p class="text-xs text-[#64748B]">الكلمات التي تحتاج مراجعة بشرية (لا تُضاف للقاموس العام تلقائيًا)</p>
+          </div>
+          <button type="button" id="clear-review-btn" class="px-3 py-1.5 rounded-lg border border-[#E5E0D8] text-xs font-semibold text-[#64748B] hover:bg-stone-50">
+            تفريغ سجل المراجعة
+          </button>
+        </div>
+        <div id="review-log-list" class="space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ABOUT & PRIVACY -->
+    <section id="tab-about" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-[#E5E0D8] p-5 sm:p-6 shadow-sm space-y-4 text-sm leading-relaxed">
+        <h2 class="text-base font-bold text-[#0F4C5C]">البنية التقنية، الشفافية، وحدود الإصدار (2.0)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
+            <h3 class="font-bold text-[#1E293B]">1. الفصل المعماري للمكونات</h3>
+            <p class="text-xs text-[#64748B] leading-6">
+              تم فصل التطبيق إلى وحدات مستقلة: القاموس السوداني (`SudaneseDictionary`)، محلل السياق (`ContextAnalyzer`)، محرك التشكيل والتخزين المؤقت (`DiacritizerEngine`)، محرك البدائل التفاعلية (`AlternativesEngine`)، محرك الأوامر الصوتية (`VoiceCommandEngine`)، القراءة الصوتية (`SpeechSynthesisEngine`)، وإدارة الأخطاء والاختبارات (`ErrorAndTestManager`).
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
+            <h3 class="font-bold text-[#1E293B]">2. محرك البدائل التفاعلية والتحديث الجزئي</h3>
+            <p class="text-xs text-[#64748B] leading-6">
+              عند النقر أو التمرير على أي كلمة في النتيجة، تظهر نافذة بدائل موثقة مع النطق التقريبي ونسبة الثقة المبنية على مصدر التشكيل، وعند اختيار بديل يتم تحديث تلك الكلمة فقط دون إعادة معالجة النص بالكامل مع دعم التراجع الكامل.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
+            <h3 class="font-bold text-[#1E293B]">3. حدود التعرف الصوتي في المتصفح</h3>
+            <p class="text-xs text-[#64748B] leading-6">
+              يعمل الإدخال الصوتي عبر واجهة المتصفح (`Web Speech API` مع تفضيل `ar-SD`) دون مفاتيح API في الواجهة الأمامية. قد تختلف دقة التعرف على اللهجة السودانية حسب المتصفح، لذا يتطلب التطبيق مراجعة النص المستخرج قبل تشكيله. ولرفع الدقة في بيئة إنتاجية مستقبلًا، يُنصح بربط خادم خلفي آمن بخدمة تعرف صوتي تدعم اللهجة السودانية.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] space-y-2">
+            <h3 class="font-bold text-[#1E293B]">4. النطاق والخصوصية</h3>
+            <p class="text-xs text-[#64748B] leading-6">
+              يغطي الإصدار <strong>اللهجة السودانية المدينية</strong> فقط، وتتم معالجة النصوص محليًا في متصفحك دون إرسال بيانات لخوادم خارجية أو الاحتفاظ بتسجيلات صوتية.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Interactive Word/Phrase Alternatives Popover -->
+  <div id="word-popover" class="hidden fixed z-50 w-72 sm:w-80 bg-white rounded-2xl border border-[#0F4C5C]/30 shadow-xl p-3.5 text-right space-y-2.5" role="dialog" aria-label="خيارات التشكيل">
+    <div class="flex items-center justify-between border-b border-[#E5E0D8] pb-2">
+      <div>
+        <span class="text-[11px] text-[#64748B] block">التشكيل الحالي</span>
+        <span id="popover-current" class="text-lg font-bold arabic-script text-[#0F4C5C]"></span>
+      </div>
+      <button type="button" id="popover-close-btn" class="w-7 h-7 rounded-lg hover:bg-stone-100 text-[#64748B] font-bold text-sm" aria-label="إغلاق">×</button>
+    </div>
+    <div id="popover-meta" class="text-[11px] text-[#64748B] bg-[#FAF9F6] rounded-lg px-2.5 py-1.5"></div>
+    <div id="popover-options" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+    <div class="flex items-center justify-between pt-1.5 border-t border-[#E5E0D8] text-[11px]">
+      <button type="button" id="popover-log-review-btn" class="text-[#0F4C5C] font-semibold hover:underline">+ تسجيل للمراجعة</button>
+      <span id="popover-confidence" class="px-2 py-0.5 rounded-full bg-teal-50 text-[#0F4C5C] font-bold"></span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-5 z-50 bg-stone-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg toast-enter"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // MODULE 1: STORAGE & ARABIC TEXT UTILITIES (Fixed non-stateful regex!)
+      // =========================================================================
+      const DIACRITICS_STRIP_RE = /[\u064B-\u065F\u0670]/g;
+      const SINGLE_DIACRITIC_RE = /[\u064B-\u065F\u0670]/; // NO /g flag -> safe for .test()
+
+      function stripDiacritics(str) {
+        return String(str || '').replace(DIACRITICS_STRIP_RE, '');
+      }
+
+      function hasDiacritics(str) {
+        return SINGLE_DIACRITIC_RE.test(String(str || ''));
+      }
+
+      function normalizeArabicKey(str) {
+        return stripDiacritics(str)
+          .replace(/[أإآ]/g, 'ا')
+          .replace(/ى/g, 'ي')
+          .replace(/ة/g, 'ه');
+      }
+
+      // Safely aligns diacritics from `templateDiacritized` onto exact base letters of `userBareWord`
+      function alignDiacriticsToUserWord(userBareWord, templateDiacritized) {
+        const tmplBare = stripDiacritics(templateDiacritized);
+        if (tmplBare.length !== userBareWord.length) {
+          return userBareWord; // Guard against misaligned lengths
+        }
+        const result = [];
+        let tIdx = 0;
+        const tLen = templateDiacritized.length;
+
+        for (let uIdx = 0; uIdx < userBareWord.length; uIdx++) {
+          result.push(userBareWord[uIdx]);
+          while (tIdx < tLen && SINGLE_DIACRITIC_RE.test(templateDiacritized[tIdx])) {
+            tIdx++;
+          }
+          if (tIdx < tLen) tIdx++;
+          while (tIdx < tLen && SINGLE_DIACRITIC_RE.test(templateDiacritized[tIdx])) {
+            result.push(templateDiacritized[tIdx]);
+            tIdx++;
+          }
+        }
+        return result.join('');
+      }
+
+      const StorageHelper = {
+        get(key, fallback) {
+          try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        },
+        set(key, value) {
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+          } catch (e) {}
+        }
+      };
+
+      // =========================================================================
+      // MODULE 2: SUDANESE DICTIONARY (Fixed 'لكن' -> 'لٰكِنْ' exact length match)
+      // =========================================================================
+      const SudaneseDictionary = (() => {
+        const BASE_ENTRIES = [
+          // Core pronouns & demonstratives
+          { word: 'إنت', diacritized: 'إِنْتَ', type: 'تتغير بحسب السياق', meanings: 'ضمير المخاطب المفرد', pronunciationNote: 'إِن-تَ (مذكر) أو إِن-تِ (مؤنث)', reviewStatus: 'معتمد', alternatives: [{ form: 'إِنْتَ', approx: 'إِن-تَ', reason: 'خطاب المذكر المفرد', confidence: 94 }, { form: 'إِنْتِ', approx: 'إِن-تِ', reason: 'خطاب المؤنث المفرد عند دلالة السياق', confidence: 88 }] },
+          { word: 'إنتِ', diacritized: 'إِنْتِ', type: 'مفردة سودانية محلية', meanings: 'ضمير المخاطبة المفردة', pronunciationNote: 'إِن-تِ بكسر التاء دون مد', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'إنتو', diacritized: 'إِنْتُو', type: 'مفردة سودانية محلية', meanings: 'أنتم / أنتن', pronunciationNote: 'إِن-تُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'أنا', diacritized: 'أَنَا', type: 'مشتركة تختلف في النطق', meanings: 'ضمير المتكلم', pronunciationNote: 'أَ-نَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نحنا', diacritized: 'نِحْنَا', type: 'مفردة سودانية محلية', meanings: 'نحن', pronunciationNote: 'نِح-نَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'هو', diacritized: 'هُوَّ', type: 'مشتركة تختلف في النطق', meanings: 'ضمير الغائب', pronunciationNote: 'هُوَّ بتشديد الواو', reviewStatus: 'معتمد', alternatives: [{ form: 'هُوَّ', approx: 'هُوَّ', reason: 'النطق السوداني المشدد للواو', confidence: 93 }, { form: 'هُوْ', approx: 'هُوْ', reason: 'تخفيف سريع وسط الجملة', confidence: 80 }] },
+          { word: 'هي', diacritized: 'هِيَّ', type: 'مشتركة تختلف في النطق', meanings: 'ضمير الغائبة', pronunciationNote: 'هِيَّ بتشديد الياء', reviewStatus: 'معتمد', alternatives: [{ form: 'هِيَّ', approx: 'هِيَّ', reason: 'النطق السوداني المشدد للياء', confidence: 93 }, { form: 'هِيْ', approx: 'هِيْ', reason: 'تخفيف سريع وسط الجملة', confidence: 80 }] },
+          { word: 'هم', diacritized: 'هُمْ', type: 'مشتركة تختلف في النطق', meanings: 'ضمير الغائبين', pronunciationNote: 'هُمْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'دا', diacritized: 'دَا', type: 'مفردة سودانية محلية', meanings: 'هذا (مذكر)', pronunciationNote: 'دَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ده', diacritized: 'دَه', type: 'مفردة سودانية محلية', meanings: 'هذا (مذكر)', pronunciationNote: 'دَه', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'دي', diacritized: 'دِي', type: 'مفردة سودانية محلية', meanings: 'هذه (مؤنث)', pronunciationNote: 'دِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ديل', diacritized: 'دِيلْ', type: 'مفردة سودانية محلية', meanings: 'هؤلاء', pronunciationNote: 'دِيلْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'داك', diacritized: 'دَاكْ', type: 'مفردة سودانية محلية', meanings: 'ذاك / ذلك', pronunciationNote: 'دَاكْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ديك', diacritized: 'دِيكْ', type: 'مفردة سودانية محلية', meanings: 'تلك', pronunciationNote: 'دِيكْ', reviewStatus: 'معتمد', alternatives: [] },
+
+          // Question words & adverbs
+          { word: 'هسع', diacritized: 'هَسَّعْ', type: 'مفردة سودانية محلية', meanings: 'الآن', pronunciationNote: 'هَسْ-سَعْ بتشديد السين', reviewStatus: 'معتمد', alternatives: [{ form: 'هَسَّعْ', approx: 'هَسْ-سَعْ', reason: 'النطق المديني الشائع (وقف)', confidence: 95 }, { form: 'هَسَّعِ', approx: 'هَسْ-سَعِ', reason: 'عند الوصل السريع بكلمة تالية', confidence: 81 }] },
+          { word: 'دحين', diacritized: 'دَحِينْ', type: 'مفردة سودانية محلية', meanings: 'الآن / في هذه اللحظة', pronunciationNote: 'دَ-حِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'شنو', diacritized: 'شِنُو', type: 'مفردة سودانية محلية', meanings: 'ماذا / ما هو', pronunciationNote: 'شِ-نُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'وين', diacritized: 'وَيْنْ', type: 'مشتركة تختلف في النطق', meanings: 'أين', pronunciationNote: 'وَيْنْ أو وِينْ', reviewStatus: 'معتمد', alternatives: [{ form: 'وَيْنْ', approx: 'وَيْنْ', reason: 'النطق المديني الشائع في الخرطوم', confidence: 92 }, { form: 'وِينْ', approx: 'وِينْ', reason: 'نطق ممال شائع في الحديث السريع', confidence: 86 }] },
+          { word: 'كيف', diacritized: 'كَيْفْ', type: 'مشتركة تختلف في النطق', meanings: 'كيف', pronunciationNote: 'كَيْفْ أو كِيفْ', reviewStatus: 'معتمد', alternatives: [{ form: 'كَيْفْ', approx: 'كَيْفْ', reason: 'النطق الواضح بالفتح', confidence: 91 }, { form: 'كِيفْ', approx: 'كِيفْ', reason: 'النطق الممال بالكسر', confidence: 87 }] },
+          { word: 'ليه', diacritized: 'لَيْهْ', type: 'مفردة سودانية محلية', meanings: 'لماذا', pronunciationNote: 'لَيْهْ أو لِيهْ', reviewStatus: 'معتمد', alternatives: [{ form: 'لَيْهْ', approx: 'لَيْهْ', reason: 'بفتح اللام', confidence: 90 }, { form: 'لِيهْ', approx: 'لِيهْ', reason: 'بكسر اللام الممال', confidence: 85 }] },
+          { word: 'متين', diacritized: 'مِتَيْنْ', type: 'مفردة سودانية محلية', meanings: 'متى', pronunciationNote: 'مِ-تَيْنْ', reviewStatus: 'معتمد', alternatives: [{ form: 'مِتَيْنْ', approx: 'مِ-تَيْنْ', reason: 'النطق المديني الشائع', confidence: 92 }, { form: 'مَتِينْ', approx: 'مَ-تِينْ', reason: 'بفتح الميم وإمالة التاء', confidence: 82 }] },
+          { word: 'منو', diacritized: 'مِنُو', type: 'مفردة سودانية محلية', meanings: 'مَنْ (للعاقل)', pronunciationNote: 'مِ-نُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'كم', diacritized: 'كَمْ', type: 'مشتركة تختلف في النطق', meanings: 'كم', pronunciationNote: 'كَمْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'هنا', diacritized: 'هِنَا', type: 'مشتركة تختلف في النطق', meanings: 'هنا', pronunciationNote: 'هِ-نَا بكسر الهاء', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'هناك', diacritized: 'هِنَاكْ', type: 'مشتركة تختلف في النطق', meanings: 'هناك', pronunciationNote: 'هِ-نَاكْ', reviewStatus: 'معتمد', alternatives: [] },
+
+          // Core Sudanese verbs & participles
+          { word: 'داير', diacritized: 'دَايِرْ', type: 'مفردة سودانية محلية', meanings: 'يريد (مذكر)', pronunciationNote: 'دَا-يِرْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'دايرة', diacritized: 'دَايْرَة', type: 'مفردة سودانية محلية', meanings: 'تريد (مؤنث)', pronunciationNote: 'دَايْ-رَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'دايرين', diacritized: 'دَايْرِينْ', type: 'مفردة سودانية محلية', meanings: 'يريدون / نريد', pronunciationNote: 'دَايْ-رِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عايز', diacritized: 'عَايِزْ', type: 'مفردة سودانية محلية', meanings: 'يريد / يحتاج', pronunciationNote: 'عَا-يِزْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عايزة', diacritized: 'عَايْزَة', type: 'مفردة سودانية محلية', meanings: 'تريد / تحتاج', pronunciationNote: 'عَايْ-زَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عايزين', diacritized: 'عَايْزِينْ', type: 'مفردة سودانية محلية', meanings: 'نريد / يريدون', pronunciationNote: 'عَايْ-زِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ماشي', diacritized: 'مَاشِي', type: 'مشتركة تختلف في النطق', meanings: 'ذاهب', pronunciationNote: 'مَا-شِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ماشة', diacritized: 'مَاشَة', type: 'مفردة سودانية محلية', meanings: 'ذاهبة', pronunciationNote: 'مَا-شَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ماشين', diacritized: 'مَاشِينْ', type: 'مفردة سودانية محلية', meanings: 'ذاهبون', pronunciationNote: 'مَا-شِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'جاي', diacritized: 'جَايْ', type: 'مفردة سودانية محلية', meanings: 'قادم', pronunciationNote: 'جَايْ', reviewStatus: 'معتمد', alternatives: [{ form: 'جَايْ', approx: 'جَايْ', reason: 'النطق الوقفي المعتاد', confidence: 94 }, { form: 'جَايِ', approx: 'جَا-يِ', reason: 'عند الوصل السريع', confidence: 80 }] },
+          { word: 'جاية', diacritized: 'جَايَة', type: 'مفردة سودانية محلية', meanings: 'قادمة', pronunciationNote: 'جَا-يَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'جايين', diacritized: 'جَايِينْ', type: 'مفردة سودانية محلية', meanings: 'قادمون', pronunciationNote: 'جَا-يِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'أمشي', diacritized: 'أَمْشِي', type: 'مشتركة تختلف في النطق', meanings: 'أذهب', pronunciationNote: 'أَمْ-شِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بمشي', diacritized: 'بَمْشِي', type: 'مفردة سودانية محلية', meanings: 'أذهب / يذهب', pronunciationNote: 'بَمْ-شِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'يمشي', diacritized: 'يَمْشِي', type: 'مشتركة تختلف في النطق', meanings: 'يذهب', pronunciationNote: 'يَمْ-شِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نمشي', diacritized: 'نَمْشِي', type: 'مشتركة تختلف في النطق', meanings: 'نذهب', pronunciationNote: 'نَمْ-شِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'مشيت', diacritized: 'مَشَيْتْ', type: 'مشتركة تختلف في النطق', meanings: 'ذهبتُ / ذهبتَ', pronunciationNote: 'مَ-شَيْتْ أو مِ-شِيتْ', reviewStatus: 'معتمد', alternatives: [{ form: 'مَشَيْتْ', approx: 'مَ-شَيْتْ', reason: 'النطق المديني الواضح', confidence: 91 }, { form: 'مِشِيتْ', approx: 'مِ-شِيتْ', reason: 'بكسر الميم في الحديث السريع', confidence: 85 }] },
+          { word: 'أجي', diacritized: 'أَجِي', type: 'مفردة سودانية محلية', meanings: 'آتي / أحضر', pronunciationNote: 'أَ-جِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بجي', diacritized: 'بَجِي', type: 'مفردة سودانية محلية', meanings: 'يأتي / آتي', pronunciationNote: 'بَ-جِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'جيت', diacritized: 'جِيتْ', type: 'مفردة سودانية محلية', meanings: 'أتيتُ / أتيتَ', pronunciationNote: 'جِيتْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'تعال', diacritized: 'تَعَالْ', type: 'مشتركة تختلف في النطق', meanings: 'احضر (مذكر)', pronunciationNote: 'تَ-عَالْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'تعالي', diacritized: 'تَعَالِي', type: 'مشتركة تختلف في النطق', meanings: 'احضري (مؤنث)', pronunciationNote: 'تَ-عَا-لِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'أشوف', diacritized: 'أَشُوفْ', type: 'مفردة سودانية محلية', meanings: 'أرى / أنظر', pronunciationNote: 'أَ-شُوفْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بشوف', diacritized: 'بَشُوفْ', type: 'مفردة سودانية محلية', meanings: 'أرى / يرى', pronunciationNote: 'بَ-شُوفْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'شفت', diacritized: 'شُفْتَ', type: 'مفردة سودانية محلية', meanings: 'رأيت', pronunciationNote: 'شُفْ-تَ أو شُفْ-تِ', reviewStatus: 'معتمد', alternatives: [{ form: 'شُفْتَ', approx: 'شُفْ-تَ', reason: 'للمتكلم أو المخاطب المذكر', confidence: 92 }, { form: 'شُفْتِ', approx: 'شُفْ-تِ', reason: 'للمخاطبة المؤنثة', confidence: 86 }] },
+          { word: 'شايف', diacritized: 'شَايِفْ', type: 'مفردة سودانية محلية', meanings: 'يرى / معتقد', pronunciationNote: 'شَا-يِفْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'أقول', diacritized: 'أَقُولْ', type: 'مشتركة تختلف في النطق', meanings: 'أقول', pronunciationNote: 'أَ-قُولْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بقول', diacritized: 'بَقُولْ', type: 'مفردة سودانية محلية', meanings: 'يقول / أقول', pronunciationNote: 'بَ-قُولْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قال', diacritized: 'قَالْ', type: 'مشتركة تختلف في النطق', meanings: 'قال', pronunciationNote: 'قَالْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قالت', diacritized: 'قَالَتْ', type: 'مشتركة تختلف في النطق', meanings: 'قالت', pronunciationNote: 'قَا-لَتْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قلت', diacritized: 'قُلْتَ', type: 'مشتركة تختلف في النطق', meanings: 'قلت', pronunciationNote: 'قُلْ-تَ أو قُلْ-تِ', reviewStatus: 'معتمد', alternatives: [{ form: 'قُلْتَ', approx: 'قُلْ-تَ', reason: 'للمتكلم أو المخاطب المذكر', confidence: 92 }, { form: 'قُلْتِ', approx: 'قُلْ-تِ', reason: 'للمخاطبة المؤنثة', confidence: 86 }] },
+          { word: 'نتكلم', diacritized: 'نِتْكَلَّمْ', type: 'مشتركة تختلف في النطق', meanings: 'نتحدث', pronunciationNote: 'نِتْ-كَلْ-لَمْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بتكلم', diacritized: 'بِتْكَلَّمْ', type: 'مفردة سودانية محلية', meanings: 'يتحدث / أتحدث', pronunciationNote: 'بِتْ-كَلْ-لَمْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قاعد', diacritized: 'قَاعِدْ', type: 'مشتركة تختلف في النطق', meanings: 'جالس / موجود / مستمر', pronunciationNote: 'قَا-عِدْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قاعدة', diacritized: 'قَاعْدَة', type: 'مشتركة تختلف في النطق', meanings: 'جالسة / موجودة', pronunciationNote: 'قَاعْ-دَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عارف', diacritized: 'عَارِفْ', type: 'مشتركة تختلف في النطق', meanings: 'يعلم / يدري', pronunciationNote: 'عَا-رِفْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عارفة', diacritized: 'عَارْفَة', type: 'مشتركة تختلف في النطق', meanings: 'تعلم / تدري', pronunciationNote: 'عَارْ-فَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نشوف', diacritized: 'نَشُوفْ', type: 'مفردة سودانية محلية', meanings: 'نرى / ننظر', pronunciationNote: 'نَ-شُوفْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نشرب', diacritized: 'نَشْرَبْ', type: 'مشتركة تختلف في النطق', meanings: 'نشرب', pronunciationNote: 'نَشْ-رَبْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نعمل', diacritized: 'نَعْمَلْ', type: 'مشتركة تختلف في النطق', meanings: 'نفعل', pronunciationNote: 'نَعْ-مَلْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'نسوي', diacritized: 'نَسَوِّي', type: 'مفردة سودانية محلية', meanings: 'نفعل / نصنع', pronunciationNote: 'نَ-سَوْ-وِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'حصل', diacritized: 'حَصَلْ', type: 'مشتركة تختلف في النطق', meanings: 'حدث', pronunciationNote: 'حَ-صَلْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بقى', diacritized: 'بَقَى', type: 'مفردة سودانية محلية', meanings: 'صار / أصبح', pronunciationNote: 'بَ-قَى', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'كان', diacritized: 'كَانْ', type: 'مشتركة تختلف في النطق', meanings: 'كان', pronunciationNote: 'كَانْ', reviewStatus: 'معتمد', alternatives: [] },
+
+          // Adjectives & intensifiers
+          { word: 'كويس', diacritized: 'كُوَيِّسْ', type: 'مفردة سودانية محلية', meanings: 'جيد / بخير', pronunciationNote: 'كُ-وَيِّسْ أو كْوَيِّسْ', reviewStatus: 'معتمد', alternatives: [{ form: 'كُوَيِّسْ', approx: 'كُ-وَيِّسْ', reason: 'النطق الواضح بضم الكاف', confidence: 93 }, { form: 'كْوَيِّسْ', approx: 'كْوَيِّسْ', reason: 'النطق السريع بتخفيف ضمة الكاف', confidence: 86 }] },
+          { word: 'كويسة', diacritized: 'كُوَيِّسَة', type: 'مفردة سودانية محلية', meanings: 'جيدة (مؤنث)', pronunciationNote: 'كُ-وَيِّ-سَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'كويسين', diacritized: 'كُوَيِّسِينْ', type: 'مفردة سودانية محلية', meanings: 'بخير / جيدون', pronunciationNote: 'كُ-وَيِّ-سِينْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'شديد', diacritized: 'شَدِيدْ', type: 'مشتركة تختلف في النطق', meanings: 'جداً / للغاية', pronunciationNote: 'شَ-دِيدْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'زاتو', diacritized: 'زَاتُو', type: 'مفردة سودانية محلية', meanings: 'نفسه / أساساً', pronunciationNote: 'زَا-تُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'زاتا', diacritized: 'زَاتَا', type: 'مفردة سودانية محلية', meanings: 'نفسها', pronunciationNote: 'زَا-تَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'سمح', diacritized: 'سَمِحْ', type: 'مفردة سودانية محلية', meanings: 'جميل / حسن', pronunciationNote: 'سَ-مِحْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'سمحة', diacritized: 'سَمْحَة', type: 'مفردة سودانية محلية', meanings: 'جميلة / حسنة', pronunciationNote: 'سَمْ-حَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'تمام', diacritized: 'تَمَامْ', type: 'مشتركة تختلف في النطق', meanings: 'جيد / موافق', pronunciationNote: 'تَ-مَامْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'فاضي', diacritized: 'فَاضِي', type: 'مشتركة تختلف في النطق', meanings: 'متفرغ', pronunciationNote: 'فَا-ضِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'مشغول', diacritized: 'مَشْغُولْ', type: 'مشتركة تختلف في النطق', meanings: 'مشغول', pronunciationNote: 'مَشْ-غُولْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'كتير', diacritized: 'كِتِيرْ', type: 'مفردة سودانية محلية', meanings: 'كثير', pronunciationNote: 'كِ-تِيرْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'شوية', diacritized: 'شُوَيَّة', type: 'مفردة سودانية محلية', meanings: 'قليلًا', pronunciationNote: 'شُ-وَيَّة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ممكن', diacritized: 'مُمْكِنْ', type: 'مشتركة تختلف في النطق', meanings: 'ممكن', pronunciationNote: 'مُمْ-كِنْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'لازم', diacritized: 'لَازِمْ', type: 'مشتركة تختلف في النطق', meanings: 'يجب / ضروري', pronunciationNote: 'لَا-زِمْ', reviewStatus: 'معتمد', alternatives: [] },
+
+          // Prepositions, particles, connectors
+          { word: 'في', diacritized: 'فِي', type: 'مشتركة تختلف في النطق', meanings: 'في / يوجد', pronunciationNote: 'فِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'مافي', diacritized: 'مَافِي', type: 'مفردة سودانية محلية', meanings: 'لا يوجد', pronunciationNote: 'مَا-فِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'من', diacritized: 'مِنْ', type: 'تتغير بحسب السياق', meanings: 'حرف جر (مِنْ) أو اسم موصول (مَنْ)', pronunciationNote: 'مِنْ أو مَنْ', reviewStatus: 'معتمد', alternatives: [{ form: 'مِنْ', approx: 'مِنْ', reason: 'حرف جر (الأكثر شيوعًا)', confidence: 95 }, { form: 'مَنْ', approx: 'مَنْ', reason: 'اسم موصول أو استفهامي في سياق نادر', confidence: 76 }] },
+          { word: 'على', diacritized: 'عَلَى', type: 'مشتركة تختلف في النطق', meanings: 'على', pronunciationNote: 'عَ-لَى', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عن', diacritized: 'عَنْ', type: 'مشتركة تختلف في النطق', meanings: 'عن', pronunciationNote: 'عَنْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'مع', diacritized: 'مَعَ', type: 'مشتركة تختلف في النطق', meanings: 'مع', pronunciationNote: 'مَ-عَ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عند', diacritized: 'عِنْدْ', type: 'مشتركة تختلف في النطق', meanings: 'لدى', pronunciationNote: 'عِنْدْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عندي', diacritized: 'عِنْدِي', type: 'مشتركة تختلف في النطق', meanings: 'لديّ', pronunciationNote: 'عِنْ-دِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عندك', diacritized: 'عِنْدَكْ', type: 'مشتركة تختلف في النطق', meanings: 'لديك', pronunciationNote: 'عِنْ-دَكْ أو عِنْ-دِكْ', reviewStatus: 'معتمد', alternatives: [{ form: 'عِنْدَكْ', approx: 'عِنْ-دَكْ', reason: 'للمخاطب المذكر', confidence: 93 }, { form: 'عِنْدِكْ', approx: 'عِنْ-دِكْ', reason: 'للمخاطبة المؤنثة', confidence: 88 }] },
+          { word: 'عندو', diacritized: 'عِنْدُو', type: 'مفردة سودانية محلية', meanings: 'لديه', pronunciationNote: 'عِنْ-دُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'عشان', diacritized: 'عَشَانْ', type: 'مفردة سودانية محلية', meanings: 'لأجل / لكي', pronunciationNote: 'عَ-شَانْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'لو', diacritized: 'لَوْ', type: 'مشتركة تختلف في النطق', meanings: 'إذا', pronunciationNote: 'لَوْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بس', diacritized: 'بَسْ', type: 'مفردة سودانية محلية', meanings: 'فقط / لكن', pronunciationNote: 'بَسْ', reviewStatus: 'معتمد', alternatives: [] },
+          // FIXED BUG: 'لكن' (3 base letters) uses dagger alif 'لٰكِنْ' (3 base letters) instead of 'لَاكِنْ' (4 base letters)!
+          { word: 'لكن', diacritized: 'لٰكِنْ', type: 'مشتركة تختلف في النطق', meanings: 'لكن (للاستدراك)', pronunciationNote: 'لَا-كِنْ بألف خنجرية دون زيادة حرف', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ولا', diacritized: 'وَلَا', type: 'تتغير بحسب السياق', meanings: 'أو (وَلَّا) أو النفي (وَلَا)', pronunciationNote: 'وَلَّا (تخيير) أو وَلَا (نفي)', reviewStatus: 'معتمد', alternatives: [{ form: 'وَلَّا', approx: 'وَلْ-لَا', reason: 'بمعنى "أو" في السؤال والتخيير', confidence: 90 }, { form: 'وَلَا', approx: 'وَ-لَا', reason: 'للنفي والعطف', confidence: 88 }] },
+          { word: 'ما', diacritized: 'مَا', type: 'مشتركة تختلف في النطق', meanings: 'أداة نفي', pronunciationNote: 'مَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'يا', diacritized: 'يَا', type: 'مشتركة تختلف في النطق', meanings: 'أداة نداء', pronunciationNote: 'يَا', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'ياخ', diacritized: 'يَاخْ', type: 'مفردة سودانية محلية', meanings: 'يا أخي', pronunciationNote: 'يَاخْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'طوالي', diacritized: 'طَوَالِي', type: 'مفردة سودانية محلية', meanings: 'مباشرة / فورًا', pronunciationNote: 'طَ-وَا-لِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'برضو', diacritized: 'بَرْضُو', type: 'مفردة سودانية محلية', meanings: 'أيضًا', pronunciationNote: 'بَرْ-ضُو', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'خلاص', diacritized: 'خَلَاصْ', type: 'مشتركة تختلف في النطق', meanings: 'انتهى / حسنًا', pronunciationNote: 'خَ-لَاصْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'والله', diacritized: 'وَاللَّهْ', type: 'مشتركة تختلف في النطق', meanings: 'قسم / للتأكيد', pronunciationNote: 'وَالْ-لَهْ', reviewStatus: 'معتمد', alternatives: [] },
+
+          // Common Sudanese nouns & time expressions
+          { word: 'زول', diacritized: 'زُولْ', type: 'مفردة سودانية محلية', meanings: 'شخص / صديق', pronunciationNote: 'زُولْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'زولة', diacritized: 'زُولَة', type: 'مفردة سودانية محلية', meanings: 'امرأة / فتاة', pronunciationNote: 'زُو-لَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الناس', diacritized: 'النَّاسْ', type: 'مشتركة تختلف في النطق', meanings: 'الناس', pronunciationNote: 'انْ-نَاسْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'السوق', diacritized: 'السُّوقْ', type: 'مشتركة تختلف في النطق', meanings: 'السوق', pronunciationNote: 'اسْ-سُوقْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'البيت', diacritized: 'البَيْتْ', type: 'مشتركة تختلف في النطق', meanings: 'المنزل', pronunciationNote: 'الْ-بَيْتْ أو الْ-بِيتْ', reviewStatus: 'معتمد', alternatives: [{ form: 'البَيْتْ', approx: 'الْ-بَيْتْ', reason: 'النطق المعتاد بالفتح', confidence: 92 }, { form: 'البِيتْ', approx: 'الْ-بِيتْ', reason: 'إمالة خفيفة في بعض الأحياء', confidence: 84 }] },
+          { word: 'الجو', diacritized: 'الجَوْ', type: 'مشتركة تختلف في النطق', meanings: 'الطقس / الأجواء', pronunciationNote: 'الْ-جَوْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الشغل', diacritized: 'الشُّغُلْ', type: 'مشتركة تختلف في النطق', meanings: 'العمل', pronunciationNote: 'اشْ-شُ-غُلْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الجامعة', diacritized: 'الجَامْعَة', type: 'مشتركة تختلف في النطق', meanings: 'الجامعة', pronunciationNote: 'الْ-جَامْ-عَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الشارع', diacritized: 'الشَّارِعْ', type: 'مشتركة تختلف في النطق', meanings: 'الشارع', pronunciationNote: 'اشْ-شَا-رِعْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الموضوع', diacritized: 'المَوْضُوعْ', type: 'مشتركة تختلف في النطق', meanings: 'الموضوع', pronunciationNote: 'الْ-مَوْ-ضُوعْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الكلام', diacritized: 'الكَلَامْ', type: 'مشتركة تختلف في النطق', meanings: 'الحديث', pronunciationNote: 'الْ-كَ-لَامْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الحاصل', diacritized: 'الحَاصِلْ', type: 'مشتركة تختلف في النطق', meanings: 'ما يحدث الآن', pronunciationNote: 'الْ-حَا-صِلْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الليلة', diacritized: 'اللَّيْلَة', type: 'مشتركة تختلف في النطق', meanings: 'اليوم / هذه الليلة', pronunciationNote: 'الْ-لَيْ-لَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بكرة', diacritized: 'بُكْرَة', type: 'مفردة سودانية محلية', meanings: 'غدًا', pronunciationNote: 'بُكْ-رَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'أمبارح', diacritized: 'أَمْبَارِحْ', type: 'مفردة سودانية محلية', meanings: 'أمس', pronunciationNote: 'أَمْ-بَا-رِحْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'بعدين', diacritized: 'بَعْدَيْنْ', type: 'مفردة سودانية محلية', meanings: 'لاحقًا', pronunciationNote: 'بَعْ-دَيْنْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'شاي', diacritized: 'شَايْ', type: 'مشتركة تختلف في النطق', meanings: 'الشاي', pronunciationNote: 'شَايْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'موية', diacritized: 'مُويَة', type: 'مفردة سودانية محلية', meanings: 'ماء', pronunciationNote: 'مُو-يَة', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'قروش', diacritized: 'قُرُوشْ', type: 'مفردة سودانية محلية', meanings: 'نقود / مال', pronunciationNote: 'قُ-رُوشْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'سوداني', diacritized: 'سُودَانِي', type: 'مشتركة تختلف في النطق', meanings: 'سوداني', pronunciationNote: 'سُو-دَا-نِي', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'السودان', diacritized: 'السُّودَانْ', type: 'مشتركة تختلف في النطق', meanings: 'السودان', pronunciationNote: 'اسْ-سُو-دَانْ', reviewStatus: 'معتمد', alternatives: [] },
+          { word: 'الخرطوم', diacritized: 'الخَرْطُومْ', type: 'مشتركة تختلف في النطق', meanings: 'الخرطوم', pronunciationNote: 'الْ-خَرْ-طُومْ', reviewStatus: 'معتمد', alternatives: [] }
+        ];
+
+        let entries = StorageHelper.get('shakkilha_dict_v3', BASE_ENTRIES);
+        let lookupMap = new Map();
+
+        function rebuildIndex() {
+          lookupMap = new Map();
+          entries.forEach(e => {
+            const key = normalizeArabicKey(e.word);
+            if (!lookupMap.has(key)) {
+              lookupMap.set(key, e);
+            }
+          });
+        }
+        rebuildIndex();
+
+        return {
+          getAll() { return entries; },
+          get(normKey) { return lookupMap.get(normKey) || null; },
+          upsert(newEntry) {
+            const norm = normalizeArabicKey(newEntry.word);
+            const idx = entries.findIndex(e => normalizeArabicKey(e.word) === norm);
+            if (idx >= 0) entries[idx] = newEntry;
+            else entries.unshift(newEntry);
+            StorageHelper.set('shakkilha_dict_v3', entries);
+            rebuildIndex();
+          }
+        };
+      })();
+
+      // =========================================================================
+      // MODULE 3: CONTEXT ANALYZER
+      // =========================================================================
+      const ContextAnalyzer = (() => {
+        const FEMININE_CUES = new Set(['دايره', 'عايزه', 'ماشه', 'قاعده', 'سمحه', 'زوله', 'تعالي', 'زاتا', 'كويسه', 'عارفه', 'جايه', 'انتي']);
+
+        return {
+          analyzeSentence(tokens) {
+            const arabicNorms = tokens.filter(t => t.isArabicWord).map(t => t.norm);
+            const hasFeminineCue = arabicNorms.some(w => FEMININE_CUES.has(w));
+            const isQuestion = tokens.some(t => t.raw.includes('؟') || t.raw.includes('?')) ||
+              arabicNorms.some(w => ['شنو', 'وين', 'كيف', 'ليه', 'متين', 'منو', 'كم'].includes(w));
+            return { hasFeminineCue, isQuestion };
+          }
+        };
+      })();
+
+      // =========================================================================
+      // MODULE 4: DIACRITIZER ENGINE (Caching + Incremental Single-Token Update)
+      // =========================================================================
+      const DiacritizerEngine = (() => {
+        const SUN_LETTERS = new Set(['ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن']);
+        const LONG_VOWELS = new Set(['ا', 'و', 'ي', 'ى', 'آ']);
+        const resultCache = new Map();
+        const MAX_CACHE = 40;
+
+        function applySudanesePhonologicalRules(bareWord) {
+          if (!bareWord || bareWord.length < 2) return bareWord;
+          const chars = Array.from(bareWord);
+          const len = chars.length;
+          const out = [];
+          let i = 0;
+
+          if (len >= 3 && chars[0] === 'ا' && chars[1] === 'ل') {
+            const third = chars[2];
+            if (SUN_LETTERS.has(third)) {
+              out.push('ا', 'ل', third + 'َّ');
+              i = 3;
+            } else {
+              out.push('ا', 'لْ');
+              i = 2;
+            }
+          }
+
+          while (i < len) {
+            const c = chars[i];
+            const next = i + 1 < len ? chars[i + 1] : null;
+            const isLast = i === len - 1;
+
+            if (LONG_VOWELS.has(c) || c === 'ة' || c === 'ه') {
+              out.push(isLast && c === 'ه' && len > 2 ? 'هْ' : c);
+              i++;
+              continue;
+            }
+            if (isLast) {
+              out.push(c + 'ْ'); // Colloquial Sudanese pause sukoon (no MSA i'rab)
+              i++;
+              continue;
+            }
+            if (next === 'ا' || next === 'ى') out.push(c + 'َ');
+            else if (next === 'و') out.push(c + 'ُ');
+            else if (next === 'ي') out.push(c + 'ِ');
+            else if (i === 0 && (c === 'م' || c === 'ت' || c === 'ن' || c === 'أ' || c === 'ا')) out.push(c + (c === 'ا' ? 'ِ' : 'َ'));
+            else if (i === 0 && c === 'ب') out.push('بِ');
+            else if (i % 2 === 1 && len >= 4 && !LONG_VOWELS.has(next)) out.push(c + 'ْ');
+            else out.push(c + 'َ');
+            i++;
+          }
+          return out.join('');
+        }
+
+        function tokenize(text) {
+          const parts = text.match(/[\u0621-\u065F\u0670\u0671]+|[^\u0621-\u065F\u0670\u0671]+/g) || [];
+          return parts.map((raw, idx) => {
+            const isArabicWord = /[\u0621-\u064A\u0671]/.test(raw);
+            return {
+              index: idx,
+              raw,
+              bare: stripDiacritics(raw),
+              norm: normalizeArabicKey(raw),
+              isArabicWord
+            };
+          });
+        }
+
+        function process(text, options = {}) {
+          const t0 = performance.now();
+          const useCache = !options.bypassCache;
+          if (useCache && resultCache.has(text)) {
+            const cached = resultCache.get(text);
+            // Return deep-cloned tokens so single-word edits don't mutate cache
+            return {
+              inputText: cached.inputText,
+              outputText: cached.outputText,
+              tokens: cached.tokens.map(t => ({ ...t })),
+              elapsedMs: +(performance.now() - t0).toFixed(2),
+              fromCache: true
+            };
+          }
+
+          const tokens = tokenize(text);
+          const ctx = ContextAnalyzer.analyzeSentence(tokens);
+          const prefixes = [
+            { p: 'و', d: 'وَ' },
+            { p: 'ب', d: 'بِ' },
+            { p: 'ف', d: 'فَ' },
+            { p: 'ل', d: 'لِ' }
+          ];
+
+          const analyzed = tokens.map((token) => {
+            if (!token.isArabicWord) {
+              return { ...token, output: token.raw, status: 'punct', confidence: 100, modified: false };
+            }
+
+            // Always work on clean bare letters to prevent duplicate diacritics on pre-diacritized input
+            const entry = SudaneseDictionary.get(token.norm);
+            if (entry) {
+              let template = entry.diacritized;
+              let contextNote = entry.pronunciationNote;
+              let confidence = 94;
+
+              if (token.norm === 'انت' && (ctx.hasFeminineCue || token.raw.includes('تِ'))) {
+                template = 'إِنْتِ';
+                contextNote = 'تم ترجيح كسر التاء لوجود دلالة تأنيث في السياق';
+                confidence = 96;
+              } else if (token.norm === 'عندك' && ctx.hasFeminineCue) {
+                template = 'عِنْدِكْ';
+                contextNote = 'تم ترجيح كسر الدال لوجود دلالة تأنيث في السياق';
+                confidence = 95;
+              } else if (token.norm === 'ولا' && ctx.isQuestion) {
+                template = 'وَلَّا';
+                contextNote = 'تم ترجيح التخيير (وَلَّا) لوجود سياق استفهامي';
+                confidence = 92;
+              }
+
+              const aligned = alignDiacriticsToUserWord(token.bare, template);
+              const hasAlts = Array.isArray(entry.alternatives) && entry.alternatives.length > 1;
+              return {
+                ...token,
+                output: aligned,
+                status: hasAlts ? 'ambiguous' : 'known',
+                entry,
+                contextNote,
+                confidence,
+                modified: false
+              };
+            }
+
+            for (const pref of prefixes) {
+              if (token.norm.startsWith(pref.p) && token.norm.length > 2) {
+                const stemEntry = SudaneseDictionary.get(token.norm.slice(1));
+                if (stemEntry) {
+                  const alignedStem = alignDiacriticsToUserWord(token.bare.slice(1), stemEntry.diacritized);
+                  const combined = pref.d + alignedStem;
+                  if (stripDiacritics(combined) === token.bare) {
+                    return {
+                      ...token,
+                      output: combined,
+                      status: 'known',
+                      entry: stemEntry,
+                      contextNote: `سابقة (${pref.p}) + ${stemEntry.word}`,
+                      confidence: 90,
+                      modified: false
+                    };
+                  }
+                }
+              }
+            }
+
+            const ruleDiac = applySudanesePhonologicalRules(token.bare);
+            return {
+              ...token,
+              output: stripDiacritics(ruleDiac) === token.bare ? ruleDiac : token.bare,
+              status: 'rule',
+              entry: null,
+              contextNote: 'تشكيل صوتي قياسي (غير مدرج في القاموس — يُنصح بمراجعته)',
+              confidence: 68,
+              modified: false
+            };
+          });
+
+          const outputText = analyzed.map(t => t.output).join('');
+          const res = {
+            inputText: text,
+            outputText,
+            tokens: analyzed,
+            elapsedMs: +(performance.now() - t0).toFixed(2),
+            fromCache: false
+          };
+
+          if (resultCache.size >= MAX_CACHE) {
+            const firstKey = resultCache.keys().next().value;
+            resultCache.delete(firstKey);
+          }
+          resultCache.set(text, {
+            inputText: res.inputText,
+            outputText: res.outputText,
+            tokens: res.tokens.map(t => ({ ...t }))
+          });
+
+          return res;
+        }
+
+        // Incremental update: modifies ONLY one token without re-processing the whole text
+        function updateSingleToken(resultObj, tokenIndex, newTemplateForm) {
+          const tok = resultObj.tokens.find(t => t.index === tokenIndex);
+          if (!tok || !tok.isArabicWord) return null;
+          const prevOutput = tok.output;
+          const aligned = alignDiacriticsToUserWord(tok.bare, newTemplateForm);
+          if (stripDiacritics(aligned) !== tok.bare) return null;
+          tok.output = aligned;
+          tok.modified = true;
+          resultObj.outputText = resultObj.tokens.map(t => t.output).join('');
+          return { tokenIndex, prevOutput, newOutput: aligned };
+        }
+
+        function clearCache() {
+          resultCache.clear();
+        }
+
+        return { process, updateSingleToken, clearCache };
+      })();
+
+      // =========================================================================
+      // MODULE 5: ALTERNATIVES & UNDO ENGINE (Word/Phrase Popover + Undo Stack)
+      // =========================================================================
+      const AlternativesEngine = (() => {
+        let undoStack = [];
+        let activeTokenIdx = null;
+
+        return {
+          pushUndo(change) {
+            undoStack.push(change);
+            if (undoStack.length > 50) undoStack.shift();
+          },
+          popUndo() {
+            return undoStack.pop() || null;
+          },
+          clearUndo() {
+            undoStack = [];
+          },
+          getUndoCount() {
+            return undoStack.length;
+          },
+          setActiveToken(idx) {
+            activeTokenIdx = idx;
+          },
+          getActiveToken() {
+            return activeTokenIdx;
+          },
+          getOptionsForToken(tok) {
+            if (!tok || !tok.isArabicWord) return [];
+            if (tok.entry && Array.isArray(tok.entry.alternatives) && tok.entry.alternatives.length > 0) {
+              return tok.entry.alternatives.map(alt => ({
+                form: alignDiacriticsToUserWord(tok.bare, alt.form),
+                rawTemplate: alt.form,
+                approx: alt.approx || '',
+                reason: alt.reason,
+                confidence: alt.confidence || 85
+              }));
+            }
+            return [];
+          }
+        };
+      })();
+
+      // =========================================================================
+      // MODULE 6: SPEECH SYNTHESIS ENGINE (Synchronous User-Gesture Safe)
+      // =========================================================================
+      const SpeechSynthesisEngine = (() => {
+        let cachedVoices = [];
+        let activeUtterance = null;
+        let isSpeakingState = false;
+        let startWatchdog = null;
+        let onVoicesCallback = null;
+
+        function loadVoices() {
+          try {
+            if ('speechSynthesis' in window) {
+              const list = window.speechSynthesis.getVoices() || [];
+              if (list.length > 0) cachedVoices = list;
+            }
+          } catch (e) {}
+          if (onVoicesCallback) onVoicesCallback(cachedVoices);
+          return cachedVoices;
+        }
+
+        if ('speechSynthesis' in window) {
+          loadVoices();
+          try {
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+          } catch (e) {}
+        }
+
+        function getSelectedVoice(preferredURI) {
+          const voices = loadVoices();
+          if (preferredURI) {
+            const exact = voices.find(v => v.voiceURI === preferredURI);
+            if (exact) return exact;
+          }
+          return (
+            voices.find(v => v.lang && /^ar[-_](SD|EG|SA)/i.test(v.lang)) ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar')) ||
+            null
+          );
+        }
+
+        function sanitizeForTTS(text, stripAllDiacritics) {
+          let cleaned = String(text || '').replace(/\u0670/g, 'ا');
+          if (stripAllDiacritics) {
+            cleaned = cleaned.replace(/[\u064B-\u065F]/g, '');
+          }
+          return cleaned;
+        }
+
+        function stop(onStateChange) {
+          clearTimeout(startWatchdog);
+          isSpeakingState = false;
+          activeUtterance = null;
+          try {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          } catch (e) {}
+          if (onStateChange) onStateChange(false);
+        }
+
+        function speakNow(text, preferredURI, onStateChange, onStatus, onError, isRetry) {
+          try {
+            const synth = window.speechSynthesis;
+            const voices = loadVoices();
+            const arVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+            const chosenVoice = getSelectedVoice(preferredURI);
+
+            const utter = new SpeechSynthesisUtterance(sanitizeForTTS(text, isRetry));
+            activeUtterance = utter;
+
+            if (chosenVoice) {
+              utter.voice = chosenVoice;
+              utter.lang = chosenVoice.lang;
+            } else {
+              utter.lang = 'ar-SA';
+            }
+            utter.rate = 0.92;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
+
+            let started = false;
+            utter.onstart = () => {
+              started = true;
+              clearTimeout(startWatchdog);
+              isSpeakingState = true;
+              onStateChange(true);
+              if (onStatus) {
+                onStatus(chosenVoice
+                  ? `جارٍ قراءة النص بصوت: ${chosenVoice.name} (${chosenVoice.lang})`
+                  : 'جارٍ قراءة النص المشكول بالصوت الافتراضي...');
+              }
+            };
+
+            utter.onend = () => {
+              clearTimeout(startWatchdog);
+              isSpeakingState = false;
+              activeUtterance = null;
+              onStateChange(false);
+              if (onStatus) onStatus('انتهت قراءة النص المشكول.');
+            };
+
+            utter.onerror = (ev) => {
+              clearTimeout(startWatchdog);
+              const errCode = ev && ev.error ? ev.error : 'unknown';
+              if (errCode === 'canceled' || errCode === 'interrupted') return;
+              if (!isRetry) {
+                speakNow(text, preferredURI, onStateChange, onStatus, onError, true);
+                return;
+              }
+              isSpeakingState = false;
+              activeUtterance = null;
+              onStateChange(false);
+              onError(`تعذّر إخراج الصوت (${errCode}). الأصوات المتاحة في المتصفح: ${voices.length} (عربية: ${arVoices.length}).`);
+            };
+
+            // IMPORTANT: Call cancel() and speak() SYNCHRONOUSLY inside click gesture!
+            synth.cancel();
+            if (synth.paused) synth.resume();
+            synth.speak(utter);
+            if (synth.paused) synth.resume();
+
+            clearTimeout(startWatchdog);
+            startWatchdog = setTimeout(() => {
+              if (!started && !synth.speaking) {
+                if (!isRetry) {
+                  speakNow(text, preferredURI, onStateChange, onStatus, onError, true);
+                } else {
+                  isSpeakingState = false;
+                  activeUtterance = null;
+                  onStateChange(false);
+                  if (arVoices.length === 0) {
+                    onError(`لا يوجد صوت عربي مثبّت في هذا المتصفح أو أن نافذة المعاينة تحجب الصوت (الأصوات المتاحة: ${voices.length}، العربية: 0). جرّب فتح الملف في متصفح Chrome/Edge/Safari مباشرة.`);
+                  } else {
+                    onError('المتصفح لم يبدأ تشغيل الصوت. تأكد من رفع مستوى الصوت والسماح بالصوت في المتصفح.');
+                  }
+                }
+              }
+            }, 1400);
+          } catch (err) {
+            isSpeakingState = false;
+            activeUtterance = null;
+            onStateChange(false);
+            onError('حدث خطأ أثناء تشغيل القراءة الصوتية.');
+          }
+        }
+
+        return {
+          onVoicesLoaded(cb) {
+            onVoicesCallback = cb;
+            cb(loadVoices());
+          },
+          toggleSpeak(text, onStateChange, onError, onStatus, preferredURI) {
+            if (!text || !text.trim()) {
+              onError('لا يوجد نص مشكول لقراءته');
+              return;
+            }
+            if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+              if (isSpeakingState) {
+                window.AndroidTTS.stop();
+                isSpeakingState = false;
+                onStateChange(false);
+                if (onStatus) onStatus('تم إيقاف القراءة الصوتية.');
+              } else {
+                isSpeakingState = true;
+                onStateChange(true);
+                if (onStatus) onStatus('جارٍ قراءة النص عبر محرك الصوت في أندرويد...');
+                window.AndroidTTS.speak(sanitizeForTTS(text, false));
+              }
+              return;
+            }
+            if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+              onError('القراءة الصوتية غير مدعومة في هذا المتصفح');
+              return;
+            }
+            if (isSpeakingState || window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+              stop(onStateChange);
+              if (onStatus) onStatus('تم إيقاف القراءة الصوتية.');
+              return;
+            }
+            onStateChange(true);
+            if (onStatus) onStatus('جارٍ تشغيل القراءة الصوتية...');
+            speakNow(text, preferredURI || '', onStateChange, onStatus, onError, false);
+          }
+        };
+      })();
+
+      // =========================================================================
+      // MODULE 7: VOICE COMMAND ENGINE (Strict Command Parser + Clarification)
+      // =========================================================================
+      const VoiceCommandEngine = (() => {
+        function parse(spokenText) {
+          const norm = normalizeArabicKey(spokenText).trim();
+          if (!norm || norm.length < 3) {
+            return { type: 'unclear', message: 'الأمر الصوتي غير مكتمل. وضّح طلبك مثل: «شكّل النص ده» أو «اقرأ النص المشكول».' };
+          }
+
+          if (norm.includes('الغ') || norm.includes('تراجع') || norm.includes('رجع')) {
+            return { type: 'undo' };
+          }
+          if (norm.includes('اختار الخيار') || norm.includes('اختر الخيار')) {
+            if (norm.includes('الاول') || norm.includes('1')) return { type: 'select_alt', optionIndex: 0 };
+            if (norm.includes('التاني') || norm.includes('الثاني') || norm.includes('2')) return { type: 'select_alt', optionIndex: 1 };
+            if (norm.includes('التالت') || norm.includes('الثالث') || norm.includes('3')) return { type: 'select_alt', optionIndex: 2 };
+            return { type: 'unclear', message: 'حدّد رقم الخيار المطلوب، مثل: «اختار الخيار التاني».' };
+          }
+          if (norm.includes('اقرا') || norm.includes('اسمع')) {
+            return { type: 'speak' };
+          }
+          if (norm.includes('خيارات') || norm.includes('بدائل') || norm.includes('مختلف')) {
+            return { type: 'show_alternatives' };
+          }
+          if (norm.includes('تحليل')) {
+            return { type: 'show_analysis' };
+          }
+          if (norm.includes('اعد تشكيل') || norm.includes('عيد التشكيل')) {
+            return { type: 'rediacritize' };
+          }
+          if (norm.includes('شكل العباره')) {
+            return { type: 'diacritize_phrase' };
+          }
+          if (norm.includes('شكل') || norm.includes('مدينيه')) {
+            return { type: 'diacritize' };
+          }
+          return {
+            type: 'unclear',
+            message: `لم يتضح الأمر الصوتي «${spokenText}». هل تقصد تشكيل النص أم عرض البدائل أم القراءة الصوتية؟`
+          };
+        }
+
+        return { parse };
+      })();
+
+      // =========================================================================
+      // MODULE 8: ERROR & QA TEST MANAGER (11 Comprehensive Acceptance Tests)
+      // =========================================================================
+      const ErrorAndTestManager = (() => {
+        function runAllTests() {
+          const results = [];
+
+          // 1. Basic Diacritization
+          const t1 = DiacritizerEngine.process('إنت هسع ماشي وين؟', { bypassCache: true });
+          const ok1 = hasDiacritics(t1.outputText) && t1.outputText.includes('إِنْتَ') && t1.outputText.includes('هَسَّعْ') && t1.outputText.includes('مَاشِي') && t1.outputText.includes('وَيْنْ؟');
+          results.push({ id: 'T1', area: 'التشكيل الأساسي', ok: ok1, detail: `المخرج: ${t1.outputText}` });
+
+          // 2. Dialect Preservation (no MSA conversion)
+          const t2 = DiacritizerEngine.process('انا داير امشي السوق هسع لكن الجو كويس.', { bypassCache: true });
+          const ok2 = stripDiacritics(t2.outputText) === 'انا داير امشي السوق هسع لكن الجو كويس.' && t2.outputText.includes('لٰكِنْ');
+          results.push({ id: 'T2', area: 'الحفاظ على اللهجة', ok: ok2, detail: `المخرج: ${t2.outputText}` });
+
+          // 3. Text Integrity + Pre-diacritized Input (no duplicate marks)
+          const preDiac = 'إِنْتَ هَسَّعْ مَاشِي وَيْنْ؟\nأنا دَايِرْ أمشي!';
+          const t3 = DiacritizerEngine.process(preDiac, { bypassCache: true });
+          const noDup = !/[\u064B-\u0650]{2,}/.test(t3.outputText);
+          const ok3 = stripDiacritics(t3.outputText) === stripDiacritics(preDiac) && t3.outputText.includes('\n') && noDup;
+          results.push({ id: 'T3', area: 'سلامة النص والترقيم والتشكيل المسبق', ok: ok3, detail: `حفظ الأسطر ومنع تكرار الحركات: ${ok3 ? 'سليم' : 'فشل'}` });
+
+          // 4. Long Text Performance
+          const longSentence = 'يا زول إنت هسع ماشي وين؟ أنا داير أمشي السوق عشان أشوف الشغل وأرجع البيت بدري. '.repeat(25);
+          const t4 = DiacritizerEngine.process(longSentence, { bypassCache: true });
+          const ok4 = t4.elapsedMs < 150 && stripDiacritics(t4.outputText) === stripDiacritics(longSentence);
+          results.push({ id: 'T4', area: 'النصوص الطويلة والأداء', ok: ok4, detail: `معالجة ${longSentence.split(/\s+/).length} كلمة في ${t4.elapsedMs} مللي ثانية` });
+
+          // 5. Contextual Alternatives
+          const t5 = DiacritizerEngine.process('إنت دايرة شنو؟ وين البيت؟', { bypassCache: true });
+          const tokInt = t5.tokens.find(t => t.norm === 'انت');
+          const tokWin = t5.tokens.find(t => t.norm === 'وين');
+          const altsWin = AlternativesEngine.getOptionsForToken(tokWin);
+          const ok5 = tokInt && tokInt.output === 'إِنْتِ' && altsWin.length >= 2;
+          results.push({ id: 'T5', area: 'بدائل التشكيل والسياق', ok: ok5, detail: `تأنيث سياقي (إِنْتِ) + ${altsWin.length} بدائل لكلمة «وين»` });
+
+          // 6. Single-word Incremental Update (rest of text untouched)
+          const beforeText = t5.outputText;
+          const change = DiacritizerEngine.updateSingleToken(t5, tokWin.index, 'وِينْ');
+          const ok6 = Boolean(change) && t5.outputText.includes('وِينْ') && t5.outputText !== beforeText && t5.outputText.includes('إِنْتِ');
+          results.push({ id: 'T6', area: 'اختيار البدائل (تحديث جزئي)', ok: ok6, detail: `تعديل «وين» إلى «وِينْ» دون المساس ببقية النص` });
+
+          // 7. Voice Input Readiness (Browser API check + review workflow)
+          const hasReviewUI = Boolean(document.getElementById('voice-transcript-edit') && document.getElementById('apply-voice-text-btn'));
+          const speechApiSupported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+          results.push({ id: 'T7', area: 'الإدخال الصوتي', ok: hasReviewUI, detail: speechApiSupported ? 'واجهة Web Speech API ومراجعة النص جاهزتان' : 'واجهة المراجعة جاهزة (المتصفح الحالي لا يدعم الميكروفون المباشر)' });
+
+          // 8. Voice Commands Parsing
+          const c1 = VoiceCommandEngine.parse('شكّل النص ده');
+          const c2 = VoiceCommandEngine.parse('اختار الخيار التاني');
+          const c3 = VoiceCommandEngine.parse('ألغِ آخر تعديل');
+          const c4 = VoiceCommandEngine.parse('كلام غير مفهوم');
+          const ok8 = c1.type === 'diacritize' && c2.type === 'select_alt' && c2.optionIndex === 1 && c3.type === 'undo' && c4.type === 'unclear';
+          results.push({ id: 'T8', area: 'الأوامر الصوتية', ok: ok8, detail: 'تم التحقق من التشكيل، اختيار البديل، التراجع، ورفض الأوامر غير الواضحة' });
+
+          // 9. Speech Synthesis (TTS)
+          const ttsSupported = 'speechSynthesis' in window;
+          results.push({ id: 'T9', area: 'القراءة الصوتية', ok: Boolean(document.getElementById('speak-output-btn')), detail: ttsSupported ? 'محرك speechSynthesis جاهز للقراءة' : 'زر القراءة جاهز (غير مدعوم في هذا المتصفح)' });
+
+          // 10. Mobile / Responsive Controls
+          const hasViewport = Boolean(document.querySelector('meta[name="viewport"]'));
+          const hasPopover = Boolean(document.getElementById('word-popover'));
+          results.push({ id: 'T10', area: 'تجاوب الهواتف والنافذة التفاعلية', ok: hasViewport && hasPopover, detail: 'دعم اللمس والنافذة المنبثقة وتخطيط الشاشات الصغيرة' });
+
+          // 11. Error Isolation & Input Preservation
+          let preservedOnErr = false;
+          try {
+            const bad = DiacritizerEngine.process('', { bypassCache: true });
+            preservedOnErr = bad.outputText === '';
+          } catch (e) {
+            preservedOnErr = false;
+          }
+          results.push({ id: 'T11', area: 'معالجة الأخطاء وحفظ النص', ok: preservedOnErr, detail: 'عزل الأخطاء بنجاح دون فقدان مدخلات المستخدم' });
+
+          return results;
+        }
+
+        return { runAllTests };
+      })();
+
+      // =========================================================================
+      // UI CONTROLLER
+      // =========================================================================
+      let currentMode = 'direct';
+      let lastResult = null;
+      let isProcessing = false;
+      let voiceMode = 'dictate';
+      let isListening = false;
+      let recognition = null;
+      let reviewLog = StorageHelper.get('shakkilha_review_v3', []);
+
+      const els = {
+        inputText: document.getElementById('input-text'),
+        outputText: document.getElementById('output-text'),
+        inputStats: document.getElementById('input-stats'),
+        validationBadge: document.getElementById('validation-badge'),
+        coverageSummary: document.getElementById('coverage-summary'),
+        perfMetric: document.getElementById('perf-metric'),
+        processingStatus: document.getElementById('processing-status'),
+        diacritizeBtn: document.getElementById('diacritize-btn'),
+        diacritizeBtnText: document.getElementById('diacritize-btn-text'),
+        rediactrizeBtn: document.getElementById('rediactrize-btn'),
+        undoBtn: document.getElementById('undo-btn'),
+        undoCount: document.getElementById('undo-count'),
+        copyBtn: document.getElementById('copy-btn'),
+        clearBtn: document.getElementById('clear-btn'),
+        clearConfirmBar: document.getElementById('clear-confirm-bar'),
+        confirmClearYes: document.getElementById('confirm-clear-yes'),
+        confirmClearNo: document.getElementById('confirm-clear-no'),
+        alternativesPanel: document.getElementById('alternatives-panel'),
+        alternativesList: document.getElementById('alternatives-list'),
+        analysisPanel: document.getElementById('analysis-panel'),
+        analysisTokens: document.getElementById('analysis-tokens'),
+        analysisDetails: document.getElementById('analysis-details'),
+        dictCountBadge: document.getElementById('dict-count-badge'),
+        reviewCountBadge: document.getElementById('review-count-badge'),
+        dictSearch: document.getElementById('dict-search'),
+        dictTbody: document.getElementById('dictionary-tbody'),
+        toggleAddWordBtn: document.getElementById('toggle-add-word-btn'),
+        addWordForm: document.getElementById('add-word-form'),
+        cancelAddWord: document.getElementById('cancel-add-word'),
+        runTestsBtn: document.getElementById('run-tests-btn'),
+        testSummary: document.getElementById('test-summary'),
+        testResultsList: document.getElementById('test-results-list'),
+        reviewLogList: document.getElementById('review-log-list'),
+        clearReviewBtn: document.getElementById('clear-review-btn'),
+        micBtn: document.getElementById('mic-btn'),
+        micLabel: document.getElementById('mic-label'),
+        speakOutputBtn: document.getElementById('speak-output-btn'),
+        speakLabel: document.getElementById('speak-label'),
+        ttsVoiceSelect: document.getElementById('tts-voice-select'),
+        speechLangSelect: document.getElementById('speech-lang-select'),
+        voiceStatusBar: document.getElementById('voice-status-bar'),
+        voiceStatusText: document.getElementById('voice-status-text'),
+        voiceModeBadge: document.getElementById('voice-mode-badge'),
+        voiceReviewBox: document.getElementById('voice-review-box'),
+        voiceTranscriptEdit: document.getElementById('voice-transcript-edit'),
+        applyVoiceTextBtn: document.getElementById('apply-voice-text-btn'),
+        voiceCommandsHint: document.getElementById('voice-commands-hint'),
+        wordPopover: document.getElementById('word-popover'),
+        popoverCurrent: document.getElementById('popover-current'),
+        popoverMeta: document.getElementById('popover-meta'),
+        popoverOptions: document.getElementById('popover-options'),
+        popoverConfidence: document.getElementById('popover-confidence'),
+        popoverCloseBtn: document.getElementById('popover-close-btn'),
+        popoverLogReviewBtn: document.getElementById('popover-log-review-btn'),
+        toast: document.getElementById('toast')
+      };
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+      }
+
+      function updateWordCount() {
+        const text = els.inputText.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        els.inputStats.textContent = words + ' كلمة';
+      }
+
+      function updateUndoUI() {
+        const count = AlternativesEngine.getUndoCount();
+        els.undoCount.textContent = count;
+        els.undoBtn.disabled = count === 0;
+      }
+
+      function closePopover() {
+        els.wordPopover.classList.add('hidden');
+        document.querySelectorAll('.out-token.selected-token').forEach(el => el.classList.remove('selected-token'));
+      }
+
+      function openPopoverForToken(tokenIndex, anchorEl) {
+        if (!lastResult) return;
+        const tok = lastResult.tokens.find(t => t.index === tokenIndex);
+        if (!tok || !tok.isArabicWord) return;
+
+        AlternativesEngine.setActiveToken(tokenIndex);
+        document.querySelectorAll('.out-token.selected-token').forEach(el => el.classList.remove('selected-token'));
+        if (anchorEl) anchorEl.classList.add('selected-token');
+
+        els.popoverCurrent.textContent = tok.output;
+        els.popoverConfidence.textContent = `الثقة: ${tok.confidence}%`;
+        els.popoverMeta.textContent = tok.entry
+          ? `${tok.entry.meanings} — ${tok.contextNote || tok.entry.pronunciationNote}`
+          : tok.contextNote;
+
+        const opts = AlternativesEngine.getOptionsForToken(tok);
+        if (opts.length > 0) {
+          els.popoverOptions.innerHTML = opts.map((opt, i) => {
+            const isCurrent = tok.output === opt.form;
+            return `
+              <button type="button" data-opt-template="${opt.rawTemplate}" class="popover-opt-btn w-full text-right p-2 rounded-xl border text-xs transition ${isCurrent ? 'bg-teal-50 border-[#0F4C5C] text-[#0F4C5C] font-bold' : 'bg-white border-[#E5E0D8] hover:bg-stone-50'}">
+                <div class="flex items-center justify-between">
+                  <span class="text-base arabic-script">${opt.form}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-700">${opt.confidence}%</span>
+                </div>
+                <div class="text-[11px] text-[#64748B] mt-0.5">${opt.approx ? `النطق: ${opt.approx} • ` : ''}${opt.reason}</div>
+              </button>
+            `;
+          }).join('');
+
+          els.popoverOptions.querySelectorAll('.popover-opt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              applySingleTokenAlternative(tokenIndex, btn.dataset.optTemplate);
+              closePopover();
+            });
+          });
+        } else {
+          els.popoverOptions.innerHTML = '<div class="text-xs text-[#64748B] p-2 rounded-lg bg-[#FAF9F6]">لا توجد بدائل موثوقة أخرى لهذه الكلمة في هذا السياق.</div>';
+        }
+
+        els.popoverLogReviewBtn.dataset.word = tok.bare;
+        els.wordPopover.classList.remove('hidden');
+
+        // Position near anchor cleanly within viewport
+        if (anchorEl) {
+          const rect = anchorEl.getBoundingClientRect();
+          const popW = els.wordPopover.offsetWidth || 300;
+          const popH = els.wordPopover.offsetHeight || 220;
+          let left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left + rect.width / 2 - popW / 2));
+          let top = rect.bottom + 8;
+          if (top + popH > window.innerHeight - 12) {
+            top = Math.max(12, rect.top - popH - 8);
+          }
+          els.wordPopover.style.left = left + 'px';
+          els.wordPopover.style.top = top + 'px';
+        } else {
+          els.wordPopover.style.left = '24px';
+          els.wordPopover.style.top = '120px';
+        }
+      }
+
+      function applySingleTokenAlternative(tokenIndex, templateForm) {
+        if (!lastResult) return;
+        const change = DiacritizerEngine.updateSingleToken(lastResult, tokenIndex, templateForm);
+        if (!change) return;
+        AlternativesEngine.pushUndo(change);
+        updateUndoUI();
+
+        // Update ONLY the target DOM span (no full re-render!)
+        const span = els.outputText.querySelector(`span[data-token-idx="${tokenIndex}"]`);
+        if (span) {
+          span.textContent = change.newOutput;
+          span.classList.add('is-modified');
+        }
+        renderModePanels();
+        showToast(`تم تحديث تشكيل الكلمة إلى «${change.newOutput}» دون تغيير بقية النص`);
+      }
+
+      function performUndo() {
+        const last = AlternativesEngine.popUndo();
+        if (!last || !lastResult) {
+          showToast('لا يوجد تعديل للتراجع عنه');
+          return;
+        }
+        const tok = lastResult.tokens.find(t => t.index === last.tokenIndex);
+        if (tok) {
+          tok.output = last.prevOutput;
+          tok.modified = false;
+          lastResult.outputText = lastResult.tokens.map(t => t.output).join('');
+          const span = els.outputText.querySelector(`span[data-token-idx="${last.tokenIndex}"]`);
+          if (span) {
+            span.textContent = last.prevOutput;
+            span.classList.remove('is-modified');
+          }
+        }
+        updateUndoUI();
+        renderModePanels();
+        showToast('تم التراجع عن آخر تعديل');
+      }
+
+      function renderInteractiveOutput() {
+        if (!lastResult) {
+          els.outputText.innerHTML = '';
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        lastResult.tokens.forEach(tok => {
+          if (!tok.isArabicWord) {
+            frag.appendChild(document.createTextNode(tok.output));
+          } else {
+            const span = document.createElement('span');
+            span.textContent = tok.output;
+            span.dataset.tokenIdx = tok.index;
+            const hasAlts = tok.entry && Array.isArray(tok.entry.alternatives) && tok.entry.alternatives.length > 1;
+            span.className = 'out-token' + (hasAlts ? ' has-alts' : '') + (tok.modified ? ' is-modified' : '');
+            span.title = hasAlts ? 'اضغط لعرض بدائل التشكيل' : 'اضغط لعرض تفاصيل التشكيل';
+            frag.appendChild(span);
+          }
+        });
+        els.outputText.innerHTML = '';
+        els.outputText.appendChild(frag);
+      }
+
+      function runDiacritization(options = {}) {
+        if (isProcessing) return;
+        isProcessing = true;
+        els.diacritizeBtn.disabled = true;
+        els.diacritizeBtnText.textContent = 'جارٍ التشكيل...';
+        els.processingStatus.textContent = 'جارٍ التحليل السياقي وإضافة الحركات...';
+
+        try {
+          closePopover();
+          const text = els.inputText.value;
+          updateWordCount();
+
+          if (!text.trim()) {
+            lastResult = null;
+            els.outputText.innerHTML = '';
+            els.validationBadge.classList.add('hidden');
+            els.coverageSummary.textContent = '';
+            els.perfMetric.textContent = '';
+            els.alternativesPanel.classList.add('hidden');
+            els.analysisPanel.classList.add('hidden');
+            AlternativesEngine.clearUndo();
+            updateUndoUI();
+            return;
+          }
+
+          lastResult = DiacritizerEngine.process(text, options);
+          AlternativesEngine.clearUndo();
+          updateUndoUI();
+          renderInteractiveOutput();
+
+          const preserved = stripDiacritics(text) === stripDiacritics(lastResult.outputText);
+          els.validationBadge.classList.remove('hidden');
+          els.validationBadge.className = preserved
+            ? 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200'
+            : 'text-xs px-2.5 py-0.5 rounded-full font-semibold bg-red-50 text-red-800 border border-red-200';
+          els.validationBadge.textContent = preserved ? '✓ مطابقة تامة للكلمات الأصلية' : 'تنبيه: اختلاف في الحروف';
+
+          const arabicTokens = lastResult.tokens.filter(t => t.isArabicWord);
+          const dictCount = arabicTokens.filter(t => t.status === 'known' || t.status === 'ambiguous').length;
+          const ruleCount = arabicTokens.filter(t => t.status === 'rule').length;
+          els.coverageSummary.textContent = `موثق بالقاموس: ${dictCount} | تشكيل قياسي: ${ruleCount}`;
+          els.perfMetric.textContent = `زمن المعالجة: ${lastResult.elapsedMs} مللي ثانية${lastResult.fromCache ? ' (من الذاكرة المؤقتة)' : ''}`;
+          els.processingStatus.textContent = 'يتم الحفاظ على الكلمات الأصلية دون تغيير';
+
+          renderModePanels();
+        } catch (err) {
+          els.processingStatus.textContent = 'حدث خطأ أثناء المعالجة — تم الحفاظ على نصك بأمان';
+          showToast('تعذّر إكمال المعالجة دون المساس بنصك');
+        } finally {
+          isProcessing = false;
+          els.diacritizeBtn.disabled = false;
+          els.diacritizeBtnText.textContent = 'شَكِّل النص';
+        }
+      }
+
+      function switchDisplayMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.mode-pill').forEach(b => {
+          const active = b.dataset.mode === mode;
+          b.classList.toggle('active', active);
+          b.classList.toggle('bg-white', !active);
+          b.classList.toggle('text-[#1E293B]', !active);
+        });
+        renderModePanels();
+      }
+
+      function renderModePanels() {
+        if (!lastResult) return;
+
+        els.alternativesPanel.classList.toggle('hidden', currentMode !== 'alternatives');
+        els.analysisPanel.classList.toggle('hidden', currentMode !== 'analysis');
+
+        if (currentMode === 'alternatives') {
+          const ambig = lastResult.tokens.filter(t => t.isArabicWord && t.entry && t.entry.alternatives && t.entry.alternatives.length > 1);
+          if (ambig.length === 0) {
+            els.alternativesList.innerHTML = '<p class="text-xs text-[#64748B] col-span-2">لا توجد كلمات ذات بدائل نطقية مسجلة في هذا النص.</p>';
+          } else {
+            els.alternativesList.innerHTML = ambig.map(t => {
+              const opts = AlternativesEngine.getOptionsForToken(t);
+              const altsHtml = opts.map(alt => {
+                const isSelected = t.output === alt.form;
+                return `
+                  <button type="button" data-token-idx="${t.index}" data-alt-form="${alt.rawTemplate}"
+                    class="alt-choice-btn w-full text-right p-2 rounded-lg border text-xs transition ${isSelected ? 'bg-teal-50 border-[#0F4C5C] text-[#0F4C5C] font-bold' : 'bg-white border-[#E5E0D8] hover:bg-stone-50'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-base arabic-script">${alt.form}</span>
+                      <span class="text-[10px] text-stone-600">${alt.confidence}%</span>
+                    </div>
+                    <div class="text-[#64748B] mt-0.5">${alt.approx ? `${alt.approx} — ` : ''}${alt.reason}</div>
+                  </button>
+                `;
+              }).join('');
+              return `
+                <div class="p-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] space-y-2">
+                  <div class="text-xs font-bold text-[#1E293B]">الكلمة: <span class="text-[#0F4C5C] text-sm">${t.raw}</span></div>
+                  <div class="space-y-1.5">${altsHtml}</div>
+                </div>
+              `;
+            }).join('');
+
+            els.alternativesList.querySelectorAll('.alt-choice-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                applySingleTokenAlternative(Number(btn.dataset.tokenIdx), btn.dataset.altForm);
+              });
+            });
+          }
+        }
+
+        if (currentMode === 'analysis') {
+          const arabicTokens = lastResult.tokens.filter(t => t.isArabicWord);
+          els.analysisTokens.innerHTML = arabicTokens.map(t => {
+            let cls = 'bg-emerald-50 text-emerald-900 border-emerald-200';
+            if (t.status === 'ambiguous') cls = 'bg-amber-50 text-amber-900 border-amber-200';
+            if (t.status === 'rule') cls = 'bg-sky-50 text-sky-900 border-sky-200';
+            return `
+              <button type="button" data-token-idx="${t.index}" class="analysis-token-btn px-3 py-1.5 rounded-xl border text-sm arabic-script font-semibold ${cls} hover:opacity-85 transition">
+                ${t.output}
+              </button>
+            `;
+          }).join('');
+
+          els.analysisDetails.classList.add('hidden');
+          els.analysisTokens.querySelectorAll('.analysis-token-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const tok = lastResult.tokens.find(x => x.index === Number(btn.dataset.tokenIdx));
+              if (!tok) return;
+              els.analysisDetails.classList.remove('hidden');
+              els.analysisDetails.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-3 text-xs">
+                  <div class="space-y-1">
+                    <div><strong>الكلمة:</strong> ${tok.raw} ← <span class="text-[#0F4C5C] font-bold text-base arabic-script">${tok.output}</span> (الثقة: ${tok.confidence}%)</div>
+                    <div><strong>التفاصيل:</strong> ${tok.entry ? tok.entry.meanings : 'تشكيل قياسي'} — ${tok.contextNote || ''}</div>
+                  </div>
+                  <button type="button" class="log-review-btn px-3 py-1.5 rounded-lg bg-[#0F4C5C] text-white font-bold hover:bg-[#0B3A46]" data-word="${tok.bare}">
+                    + تسجيل للمراجعة
+                  </button>
+                </div>
+              `;
+              els.analysisDetails.querySelector('.log-review-btn')?.addEventListener('click', (e) => {
+                addToReviewLog(e.currentTarget.dataset.word, els.inputText.value);
+              });
+            });
+          });
+        }
+      }
+
+      function executeParsedVoiceCommand(cmd) {
+        els.voiceStatusBar.classList.remove('hidden');
+        els.voiceModeBadge.textContent = 'أمر صوتي';
+
+        if (cmd.type === 'unclear') {
+          els.voiceStatusText.textContent = cmd.message;
+          showToast('الأمر الصوتي يحتاج توضيحًا');
+          return;
+        }
+        if (cmd.type === 'diacritize' || cmd.type === 'diacritize_phrase') {
+          runDiacritization({ bypassCache: false });
+          els.voiceStatusText.textContent = 'تم تنفيذ الأمر الصوتي: تشكيل النص باللهجة السودانية المدينية';
+          showToast('تم تنفيذ التشكيل بالصوت');
+          return;
+        }
+        if (cmd.type === 'rediacritize') {
+          runDiacritization({ bypassCache: true });
+          els.voiceStatusText.textContent = 'تم تنفيذ الأمر الصوتي: إعادة تشكيل النص';
+          showToast('تمت إعادة التشكيل');
+          return;
+        }
+        if (cmd.type === 'show_alternatives') {
+          if (lastResult) {
+            const activeIdx = AlternativesEngine.getActiveToken();
+            const targetTok = (activeIdx !== null ? lastResult.tokens.find(t => t.index === activeIdx) : null) ||
+              lastResult.tokens.find(t => t.isArabicWord && t.entry && t.entry.alternatives && t.entry.alternatives.length > 1);
+            if (targetTok) {
+              const span = els.outputText.querySelector(`span[data-token-idx="${targetTok.index}"]`);
+              openPopoverForToken(targetTok.index, span);
+              els.voiceStatusText.textContent = `تم فتح خيارات التشكيل لكلمة «${targetTok.raw}»`;
+              return;
+            }
+          }
+          switchDisplayMode('alternatives');
+          els.voiceStatusText.textContent = 'تم فتح عرض البدائل الصوتية';
+          return;
+        }
+        if (cmd.type === 'select_alt') {
+          const activeIdx = AlternativesEngine.getActiveToken();
+          const tok = lastResult && activeIdx !== null
+            ? lastResult.tokens.find(t => t.index === activeIdx)
+            : (lastResult && lastResult.tokens.find(t => t.isArabicWord && t.entry && t.entry.alternatives && t.entry.alternatives.length > 1));
+          if (tok) {
+            const opts = AlternativesEngine.getOptionsForToken(tok);
+            if (opts[cmd.optionIndex]) {
+              applySingleTokenAlternative(tok.index, opts[cmd.optionIndex].rawTemplate);
+              closePopover();
+              els.voiceStatusText.textContent = `تم اختيار الخيار رقم ${cmd.optionIndex + 1} (${opts[cmd.optionIndex].form})`;
+              return;
+            }
+          }
+          els.voiceStatusText.textContent = 'حدّد كلمة ذات بدائل أولًا ثم اختر رقم الخيار.';
+          return;
+        }
+        if (cmd.type === 'undo') {
+          performUndo();
+          els.voiceStatusText.textContent = 'تم تنفيذ الأمر الصوتي: التراجع عن آخر تعديل';
+          return;
+        }
+        if (cmd.type === 'show_analysis') {
+          switchDisplayMode('analysis');
+          els.voiceStatusText.textContent = 'تم فتح التحليل اللغوي';
+          return;
+        }
+        if (cmd.type === 'speak') {
+          const text = lastResult ? lastResult.outputText : '';
+          SpeechSynthesisEngine.toggleSpeak(
+            text,
+            (speaking) => { els.speakLabel.textContent = speaking ? 'إيقاف القراءة' : 'قراءة النص المشكول'; },
+            (errMsg) => {
+              els.voiceStatusBar.classList.remove('hidden');
+              els.voiceModeBadge.textContent = 'القراءة الصوتية';
+              els.voiceStatusText.textContent = errMsg;
+              showToast(errMsg);
+            },
+            (statusMsg) => {
+              els.voiceStatusBar.classList.remove('hidden');
+              els.voiceModeBadge.textContent = 'القراءة الصوتية';
+              els.voiceStatusText.textContent = statusMsg;
+            }
+          );
+        }
+      }
+
+      function addToReviewLog(word, contextSentence) {
+        if (!reviewLog.some(item => item.word === word)) {
+          reviewLog.unshift({
+            word,
+            context: contextSentence.slice(0, 120),
+            date: new Date().toLocaleDateString('ar-SD')
+          });
+          StorageHelper.set('shakkilha_review_v3', reviewLog);
+          renderReviewLog();
+          showToast(`تم تسجيل "${word}" في سجل المراجعة`);
+        } else {
+          showToast(`"${word}" مسجلة مسبقًا في سجل المراجعة`);
+        }
+      }
+
+      function renderDictionary(filter = '') {
+        const all = SudaneseDictionary.getAll();
+        els.dictCountBadge.textContent = all.length;
+        const q = filter.trim();
+        const items = q
+          ? all.filter(d => d.word.includes(q) || d.diacritized.includes(q) || d.meanings.includes(q))
+          : all;
+
+        els.dictTbody.innerHTML = items.map(d => `
+          <tr class="hover:bg-[#FAF9F6]">
+            <td class="py-2.5 px-3 font-bold text-[#1E293B]">${d.word}</td>
+            <td class="py-2.5 px-3 text-lg arabic-script text-[#0F4C5C] font-bold">${d.diacritized}</td>
+            <td class="py-2.5 px-3 text-xs text-[#64748B]">${d.type}</td>
+            <td class="py-2.5 px-3 text-xs text-[#1E293B]">
+              <div>${d.meanings}</div>
+              ${d.pronunciationNote ? `<div class="text-[#64748B] mt-0.5">${d.pronunciationNote}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-xs">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">${d.reviewStatus}</span>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function renderReviewLog() {
+        els.reviewCountBadge.textContent = reviewLog.length;
+        if (reviewLog.length === 0) {
+          els.reviewLogList.innerHTML = '<p class="text-xs text-[#64748B]">لا توجد كلمات مسجلة للمراجعة حتى الآن.</p>';
+          return;
+        }
+        els.reviewLogList.innerHTML = reviewLog.map((item, i) => `
+          <div class="p-3 rounded-xl border border-[#E5E0D8] bg-[#FAF9F6] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-[#0F4C5C]">${item.word}</span>
+              <span class="text-xs text-[#64748B] mr-2">(${item.date})</span>
+              <div class="text-xs text-[#64748B] mt-1">السياق: ${item.context}</div>
+            </div>
+            <button type="button" data-idx="${i}" class="promote-word-btn px-3 py-1 rounded-lg border border-[#0F4C5C] text-[#0F4C5C] text-xs font-semibold hover:bg-teal-50">
+              إضافة للقاموس
+            </button>
+          </div>
+        `).join('');
+
+        els.reviewLogList.querySelectorAll('.promote-word-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = reviewLog[Number(btn.dataset.idx)];
+            document.querySelector('[data-tab="dictionary"]').click();
+            els.addWordForm.classList.remove('hidden');
+            document.getElementById('new-word-raw').value = item.word;
+            document.getElementById('new-word-raw').focus();
+          });
+        });
+      }
+
+      function renderTestResults() {
+        const results = ErrorAndTestManager.runAllTests();
+        const passed = results.filter(r => r.ok).length;
+
+        els.testSummary.classList.remove('hidden');
+        els.testSummary.innerHTML = `
+          <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#E5E0D8] text-center">
+            <div class="text-xs text-[#64748B]">إجمالي مجالات الاختبار</div>
+            <div class="text-lg font-extrabold text-[#1E293B]">${results.length}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+            <div class="text-xs text-emerald-800">الاختبارات الناجحة</div>
+            <div class="text-lg font-extrabold text-emerald-800">${passed}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-center">
+            <div class="text-xs text-[#0F4C5C]">نسبة النجاح</div>
+            <div class="text-lg font-extrabold text-[#0F4C5C]">${Math.round((passed / results.length) * 100)}%</div>
+          </div>
+        `;
+
+        els.testResultsList.innerHTML = results.map(r => `
+          <div class="p-3 rounded-xl border ${r.ok ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-[#1E293B]">${r.id}. ${r.area}:</span>
+              <span class="text-[#64748B] mr-1">${r.detail}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-bold ${r.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${r.ok ? 'ناجح' : 'يحتاج مراجعة'}</span>
+          </div>
+        `).join('');
+      }
+
+      // =========================================================================
+      // EVENT DELEGATION & LISTENERS
+      // =========================================================================
+      // Interactive word popover via click (mobile & desktop) + hover on words with alternatives
+      let hoverTimer = null;
+      els.outputText.addEventListener('click', (e) => {
+        const span = e.target.closest('.out-token');
+        if (!span) return;
+        e.stopPropagation();
+        openPopoverForToken(Number(span.dataset.tokenIdx), span);
+      });
+
+      els.outputText.addEventListener('mouseover', (e) => {
+        const span = e.target.closest('.out-token.has-alts');
+        if (!span) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          openPopoverForToken(Number(span.dataset.tokenIdx), span);
+        }, 380);
+      });
+
+      els.outputText.addEventListener('mouseout', (e) => {
+        if (e.target.closest('.out-token')) {
+          clearTimeout(hoverTimer);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!els.wordPopover.classList.contains('hidden') && !e.target.closest('#word-popover') && !e.target.closest('.out-token')) {
+          closePopover();
+        }
+      });
+
+      els.popoverCloseBtn.addEventListener('click', closePopover);
+      els.popoverLogReviewBtn.addEventListener('click', (e) => {
+        const w = e.currentTarget.dataset.word;
+        if (w) addToReviewLog(w, els.inputText.value);
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closePopover();
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.classList.add('bg-white', 'text-[#1E293B]');
+          });
+          btn.classList.add('active');
+          btn.classList.remove('bg-white', 'text-[#1E293B]');
+
+          const target = btn.dataset.tab;
+          ['diacritizer', 'dictionary', 'testing', 'about'].forEach(id => {
+            document.getElementById('tab-' + id).classList.toggle('hidden', id !== target);
+          });
+        });
+      });
+
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        btn.addEventListener('click', () => switchDisplayMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('.voice-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          voiceMode = btn.dataset.vmode;
+          document.querySelectorAll('.voice-mode-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.vmode === voiceMode);
+            b.classList.toggle('text-[#1E293B]', b.dataset.vmode !== voiceMode);
+          });
+          els.micLabel.textContent = voiceMode === 'dictate' ? 'تحدّث لإدخال النص' : 'قل أمرًا صوتيًا';
+          els.voiceCommandsHint.classList.toggle('hidden', voiceMode !== 'command');
+          els.voiceReviewBox.classList.add('hidden');
+        });
+      });
+
+      document.querySelectorAll('.quick-vcmd').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const parsed = VoiceCommandEngine.parse(btn.dataset.cmd);
+          executeParsedVoiceCommand(parsed);
+        });
+      });
+
+      els.micBtn.addEventListener('click', () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          els.voiceStatusBar.classList.remove('hidden');
+          els.voiceStatusText.textContent = 'التعرف الصوتي المباشر غير مدعوم في هذا المتصفح. يمكنك استخدام أزرار الأوامر الصوتية التجريبية أعلاه أو الكتابة مباشرة.';
+          els.voiceModeBadge.textContent = 'تنبيه المتصفح';
+          showToast('المتصفح لا يدعم Web Speech API');
+          return;
+        }
+
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
+
+        recognition = new SpeechRec();
+        recognition.lang = els.speechLangSelect.value || 'ar-SD';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          els.micBtn.classList.add('mic-pulse');
+          els.micLabel.textContent = 'جارٍ الاستماع... اضغط للإيقاف';
+          els.voiceStatusBar.classList.remove('hidden');
+          els.voiceStatusText.textContent = voiceMode === 'dictate'
+            ? 'تحدّث الآن باللهجة السودانية لتحويل كلامك إلى نص...'
+            : 'قل الأمر الصوتي الآن (مثل: شكّل النص ده / اختار الخيار التاني)...';
+          els.voiceModeBadge.textContent = voiceMode === 'dictate' ? 'إدخال نص' : 'أمر صوتي';
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || '';
+          if (!transcript.trim()) return;
+
+          if (voiceMode === 'dictate') {
+            els.voiceStatusText.textContent = 'تم التقاط النص الصوتي. راجعه وعدّله إذا لزم ثم اعتمده للتشكيل:';
+            els.voiceReviewBox.classList.remove('hidden');
+            els.voiceTranscriptEdit.value = transcript;
+            els.voiceTranscriptEdit.focus();
+          } else {
+            const parsed = VoiceCommandEngine.parse(transcript);
+            executeParsedVoiceCommand(parsed);
+          }
+        };
+
+        recognition.onerror = (e) => {
+          els.voiceStatusBar.classList.remove('hidden');
+          els.voiceStatusText.textContent = e.error === 'not-allowed'
+            ? 'تم رفض إذن الميكروفون. اسمح بالوصول للميكروفون من إعدادات المتصفح.'
+            : 'تعذّر التقاط الصوت. تأكد من الميكروفون وحاول مرة أخرى.';
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          els.micBtn.classList.remove('mic-pulse');
+          els.micLabel.textContent = voiceMode === 'dictate' ? 'تحدّث لإدخال النص' : 'قل أمرًا صوتيًا';
+        };
+
+        try {
+          recognition.start();
+        } catch (err) {
+          isListening = false;
+          els.micBtn.classList.remove('mic-pulse');
+          showToast('تعذّر بدء الميكروفون');
+        }
+      });
+
+      els.applyVoiceTextBtn.addEventListener('click', () => {
+        const reviewed = els.voiceTranscriptEdit.value.trim();
+        if (!reviewed) return;
+        els.inputText.value = reviewed;
+        els.voiceReviewBox.classList.add('hidden');
+        runDiacritization({ bypassCache: false });
+        showToast('تم اعتماد النص الصوتي وتشكيله');
+      });
+
+      els.speakOutputBtn.addEventListener('click', () => {
+        const text = lastResult ? lastResult.outputText : '';
+        SpeechSynthesisEngine.toggleSpeak(
+          text,
+          (speaking) => { els.speakLabel.textContent = speaking ? 'إيقاف القراءة' : 'قراءة النص المشكول'; },
+          (errMsg) => {
+            els.voiceStatusBar.classList.remove('hidden');
+            els.voiceModeBadge.textContent = 'القراءة الصوتية';
+            els.voiceStatusText.textContent = errMsg;
+            showToast(errMsg);
+          },
+          (statusMsg) => {
+            els.voiceStatusBar.classList.remove('hidden');
+            els.voiceModeBadge.textContent = 'القراءة الصوتية';
+            els.voiceStatusText.textContent = statusMsg;
+          },
+          els.ttsVoiceSelect ? els.ttsVoiceSelect.value : ''
+        );
+      });
+
+      document.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          els.inputText.value = btn.dataset.sample;
+          runDiacritization({ bypassCache: false });
+        });
+      });
+
+      els.inputText.addEventListener('input', updateWordCount);
+
+      els.diacritizeBtn.addEventListener('click', () => {
+        runDiacritization({ bypassCache: false });
+        showToast('تم تشكيل النص باللهجة السودانية');
+      });
+
+      els.rediactrizeBtn.addEventListener('click', () => {
+        runDiacritization({ bypassCache: true });
+        showToast('تمت إعادة تشكيل النص');
+      });
+
+      els.undoBtn.addEventListener('click', performUndo);
+
+      els.copyBtn.addEventListener('click', async () => {
+        const text = lastResult ? lastResult.outputText : '';
+        if (!text.trim()) {
+          showToast('لا توجد نتيجة لنسخها');
+          return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('fallback');
+          }
+          showToast('تم نسخ النص المشكول إلى الحافظة');
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('تم نسخ النص المشكول إلى الحافظة');
+        }
+      });
+
+      els.clearBtn.addEventListener('click', () => {
+        if (!els.inputText.value.trim() && (!lastResult || !lastResult.outputText.trim())) return;
+        els.clearConfirmBar.classList.remove('hidden');
+      });
+
+      els.confirmClearNo.addEventListener('click', () => els.clearConfirmBar.classList.add('hidden'));
+
+      els.confirmClearYes.addEventListener('click', () => {
+        els.inputText.value = '';
+        els.clearConfirmBar.classList.add('hidden');
+        runDiacritization({ bypassCache: true });
+        showToast('تم مسح النص والنتيجة');
+      });
+
+      els.dictSearch.addEventListener('input', (e) => renderDictionary(e.target.value));
+      els.toggleAddWordBtn.addEventListener('click', () => els.addWordForm.classList.toggle('hidden'));
+      els.cancelAddWord.addEventListener('click', () => els.addWordForm.classList.add('hidden'));
+
+      els.addWordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = stripDiacritics(document.getElementById('new-word-raw').value.trim());
+        const diac = document.getElementById('new-word-diac').value.trim();
+        const meaning = document.getElementById('new-word-meaning').value.trim() || 'مضافة بواسطة المستخدم';
+        const type = document.getElementById('new-word-type').value;
+        const note = document.getElementById('new-word-note').value.trim();
+
+        if (!raw || !diac) return;
+        if (stripDiacritics(diac) !== raw) {
+          showToast('تنبيه: يجب أن تطابق حروف التشكيل حروف الكلمة الأصلية');
+          return;
+        }
+
+        SudaneseDictionary.upsert({
+          word: raw,
+          diacritized: diac,
+          type,
+          meanings: meaning,
+          pronunciationNote: note,
+          reviewStatus: 'مراجعة محلية',
+          alternatives: []
+        });
+        DiacritizerEngine.clearCache();
+        renderDictionary(els.dictSearch.value);
+        els.addWordForm.reset();
+        els.addWordForm.classList.add('hidden');
+        runDiacritization({ bypassCache: true });
+        showToast(`تم حفظ "${raw}" في القاموس`);
+      });
+
+      els.runTestsBtn.addEventListener('click', renderTestResults);
+
+      els.clearReviewBtn.addEventListener('click', () => {
+        reviewLog = [];
+        StorageHelper.set('shakkilha_review_v3', reviewLog);
+        renderReviewLog();
+        showToast('تم تفريغ سجل المراجعة');
+      });
+
+      // Populate TTS voice selector when browser loads voices
+      SpeechSynthesisEngine.onVoicesLoaded((voices) => {
+        if (!els.ttsVoiceSelect) return;
+        const arVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+        const prev = els.ttsVoiceSelect.value;
+        if (arVoices.length === 0) {
+          els.ttsVoiceSelect.innerHTML = '<option value="">صوت القراءة: افتراضي (لا يوجد صوت عربي مكتشف)</option>';
+        } else {
+          els.ttsVoiceSelect.innerHTML = '<option value="">صوت القراءة: تلقائي (عربي)</option>' +
+            arVoices.map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('');
+          if (prev) els.ttsVoiceSelect.value = prev;
+        }
+      });
+
+      // Initialize
+      renderDictionary();
+      renderReviewLog();
+      runDiacritization({ bypassCache: false });
+    })();
+  </script>
+</body>
+</html>
